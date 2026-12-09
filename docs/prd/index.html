@@ -1,0 +1,1680 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Steam 数据看板 · 需求文档</title>
+<style>
+  :root{
+    --brand:#0B7FF7; --brand-bg:#ECF5FF;
+    --text:#252934; --text-2:#6B798E; --text-3:#97A1AF;
+    --line:#E8EBF0; --bg:#F5F7FA; --surface:#fff;
+    --radius:10px;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Helvetica, Tahoma, Arial, "Microsoft YaHei", sans-serif;
+    font-size:14px; line-height:1.75; -webkit-font-smoothing:antialiased;
+  }
+  .layout{ display:flex; align-items:flex-start; max-width:1440px; margin:0 auto; }
+
+  /* 目录 */
+  .toc{
+    position:sticky; top:0; flex:0 0 272px; height:100vh; overflow:auto;
+    padding:28px 18px 40px; background:var(--surface); border-right:1px solid var(--line);
+  }
+  .toc h2{ font-size:13px; margin:0 0 12px; color:var(--text-3); font-weight:600; letter-spacing:.4px; }
+  .toc a{ display:block; padding:5px 10px; color:var(--text-2); text-decoration:none; font-size:13px; border-radius:6px; }
+  .toc a:hover{ background:var(--brand-bg); color:var(--brand); }
+  .toc .lv2{ padding-left:24px; font-size:12.5px; color:var(--text-3); }
+  .toc .grp{ margin-top:16px; font-size:12px; font-weight:600; color:var(--text-3); padding:0 10px 6px; }
+
+  /* 正文 */
+  .doc{ flex:1; min-width:0; padding:40px 56px 96px; }
+  h1{ font-size:30px; line-height:1.35; margin:0 0 10px; font-weight:700; letter-spacing:-.4px; }
+  .subtitle{ color:var(--text-2); font-size:14px; margin:0 0 8px; }
+  .meta{ color:var(--text-3); font-size:12.5px; }
+  h2{ font-size:22px; margin:56px 0 8px; padding-top:14px; border-top:1px solid var(--line); font-weight:700; letter-spacing:-.2px; }
+  h2:first-of-type{ border-top:0; }
+  h3{ font-size:17px; margin:34px 0 10px; font-weight:600; }
+  h4{ font-size:14.5px; margin:24px 0 8px; font-weight:600; color:var(--text); }
+  p{ margin:10px 0; color:#3a4150; }
+  ul,ol{ margin:10px 0; padding-left:22px; }
+  li{ margin:5px 0; }
+  strong{ font-weight:600; }
+  code{ background:#EEF2F7; padding:1px 5px; border-radius:4px; font-size:12.5px; font-family:ui-monospace, Consolas, monospace; color:#0A5FC9; }
+  hr{ border:0; border-top:1px solid var(--line); margin:36px 0; }
+
+  /* 图 */
+  figure{ margin:16px 0 24px; }
+  figure img{ display:block; max-width:100%; border:1px solid var(--line); border-radius:var(--radius); background:#fff; }
+  figcaption{ margin-top:8px; font-size:12.5px; color:var(--text-3); }
+  .shot-narrow img{ max-width:420px; }
+  .shot-mid img{ max-width:720px; }
+
+  /* 表格 */
+  table{ width:100%; border-collapse:collapse; margin:14px 0 22px; font-size:13px; background:#fff; border-radius:var(--radius); overflow:hidden; }
+  th,td{ padding:10px 14px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; }
+  th{ background:#FAFAFA; font-weight:600; color:var(--text); white-space:nowrap; }
+  td:first-child{ font-weight:500; white-space:nowrap; }
+  tbody tr:last-child td{ border-bottom:0; }
+  .tbl-wrap{ overflow-x:auto; }
+
+  /* 提示块 */
+  .note{ background:#fff; border-left:3px solid var(--brand); border-radius:0 8px 8px 0; padding:12px 16px; margin:16px 0; font-size:13px; color:#3a4150; }
+  .note b{ color:var(--text); }
+  .warn{ border-left-color:#FF6A00; }
+  .tag{ display:inline-block; padding:1px 7px; border-radius:4px; font-size:11.5px; line-height:18px; font-weight:500; vertical-align:1px; }
+  .tag-real{ background:#EEF8F1; color:#2F7A48; }
+  .tag-calc{ background:#EFF7FF; color:#0A5FC9; }
+  .tag-demo{ background:#FFF4E9; color:#B45C00; }
+
+  /* 字段卡 */
+  .field{
+    background:#fff; border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px 20px; margin:16px 0;
+  }
+  .field-head{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
+  .field-head h4{ margin:0; font-size:15px; }
+  .field dl{ margin:10px 0 0; display:grid; grid-template-columns:96px 1fr; gap:6px 16px; font-size:13px; }
+  .field dt{ color:var(--text-3); }
+  .field dd{ margin:0; color:#3a4150; }
+
+  @media (max-width:1024px){
+    .toc{ display:none; }
+    .doc{ padding:28px 20px 64px; }
+  }
+
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc">
+  <h2>目录</h2>
+  <div class="grp">第一部分 · 文档与产品</div>
+  <a href="#ch1">1. 文档信息</a>
+  <a href="#ch2">2. 产品概述</a>
+  <a href="#ch3">3. 需求范围</a>
+  <div class="grp">第二部分 · 数据与全局</div>
+  <a href="#ch4">4. 数据与口径基础</a>
+  <a href="#ch5">5. 全局功能</a>
+  <a href="#ch6">6. 登录与账号</a>
+  <div class="grp">第三部分 · 页面功能需求</div>
+  <a href="#ch7">7. 数据总览</a>
+  <a class="lv2" href="#ch7">7.1 页面定位</a>
+  <a class="lv2" href="#ch7">7.2 KPI 指标</a>
+  <a class="lv2" href="#ch7">7.3 活跃趋势图</a>
+  <a class="lv2" href="#ch7">7.4 三段转化漏斗</a>
+  <a class="lv2" href="#ch7">7.5 重点游戏机会池</a>
+  <a href="#ch8">8. Steam 原始数据</a>
+  <a class="lv2" href="#ch8">8.1 页面定位</a>
+  <a class="lv2" href="#ch8">8.2 KPI 指标</a>
+  <a class="lv2" href="#ch8">8.3 Steam授权用户愿望单</a>
+  <a class="lv2" href="#ch8">8.4 Steam授权用户游戏总时长</a>
+  <a class="lv2" href="#ch8">8.5 Steam授权用户注册Steam年限</a>
+  <a class="lv2" href="#ch8">8.6 Steam授权用户账号价值</a>
+  <a class="lv2" href="#ch8">8.7 Steam授权用户游戏库</a>
+  <a href="#ch9">9. 雷神 x Steam 数据</a>
+  <a class="lv2" href="#ch9">9.1 页面定位</a>
+  <a class="lv2" href="#ch9">9.2 KPI 指标</a>
+  <a class="lv2" href="#ch9">9.3 用户日活</a>
+  <a class="lv2" href="#ch9">9.4 用户月活</a>
+  <a class="lv2" href="#ch9">9.5 游戏启动排行</a>
+  <a class="lv2" href="#ch9">9.6 加速时长授权用户分布</a>
+  <a href="#ch10">10. NN x Steam 数据</a>
+  <a class="lv2" href="#ch10">10.1 页面定位</a>
+  <a class="lv2" href="#ch10">10.2 KPI 指标</a>
+  <a class="lv2" href="#ch10">10.3 Steam授权用户在 NN 的行为路径</a>
+  <a class="lv2" href="#ch10">10.4 Steam授权用户在NN的活跃分层</a>
+  <a class="lv2" href="#ch10">10.5 NN 游戏社区运营优先级</a>
+  <a class="lv2" href="#ch10">10.6 Top 裂变种子</a>
+  <a class="lv2" href="#ch10">10.7 Steam 授权用户在 NN 的 7 日留存</a>
+  <a href="#ch11">11. YoPlay x Steam 数据</a>
+  <a class="lv2" href="#ch11">11.1 页面定位</a>
+  <a class="lv2" href="#ch11">11.2 KPI 指标</a>
+  <a class="lv2" href="#ch11">11.3 Steam入库 TOP100</a>
+  <a class="lv2" href="#ch11">11.4 愿望单新增 TOP100</a>
+  <a class="lv2" href="#ch11">11.5 YoPlay 选品机会池</a>
+  <a class="lv2" href="#ch11">11.6 排序、筛选与公式</a>
+  <a href="#ch12">12. 游戏专题分析</a>
+  <a class="lv2" href="#ch12">12.1 页面定位</a>
+  <a class="lv2" href="#ch12">12.2 游戏搜索</a>
+  <a class="lv2" href="#ch12">12.3 游戏画像</a>
+  <a class="lv2" href="#ch12">12.4 游戏游玩率</a>
+  <a class="lv2" href="#ch12">12.5 活跃趋势</a>
+  <a class="lv2" href="#ch12">12.6 每日明细</a>
+  <div class="grp">第四部分 · 接口与附录</div>
+  <a href="#ch13">13. 数据接入与接口要求</a>
+  <a class="lv2" href="#ch13">13.1 接口清单</a>
+  <a class="lv2" href="#ch13">13.2 接入要求</a>
+  <a class="lv2" href="#ch13">13.3 非功能需求</a>
+  <a href="#ch14">14. 风险与待确认</a>
+  <a class="lv2" href="#ch14">14.1 风险清单</a>
+  <a class="lv2" href="#ch14">14.2 口径确认结果</a>
+  <a class="lv2" href="#ch14">14.3 附录 A：页面与字段索引</a>
+</nav>
+
+<main class="doc">
+
+<h1>Steam 数据看板 · 需求文档</h1>
+<p class="subtitle">面向雷神加速器 / NN 社区 / YoPlay 商城三端的 Steam 授权、活跃与转化数据看板</p>
+<p class="meta">版本 V1.0 ｜ 数据快照 2026-10-22（日活明细截止 2026-10-21）｜ 文档范围：数据字段释义、统计维度、图表与模块说明</p>
+
+<div class="note">
+  <b>阅读约定</b>：本文只描述<strong>数据字段、统计维度与计算口径</strong>，不涉及字号、颜色、间距等 UI 规格——界面实现以现有 HTML 为准。每个 KPI 卡片、图表、模块均配独立截图。
+</div>
+
+<div class="note warn">
+  <b>数据真实度标记</b>：本文所有字段均标注数据来源等级。
+  <span class="tag tag-real">真实</span> 来自 Steam 接口或各平台接口的真实统计；
+  <span class="tag tag-calc">派生</span> 由真实数据计算得出；
+  <span class="tag tag-demo">演示</span> 当前为演示数据，接接口后需替换。
+</div>
+
+
+
+
+<h2 id="ch1">1. 文档信息</h2>
+
+<h3>1.1 文档基本信息</h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>项目</th><th>内容</th></tr></thead>
+  <tbody>
+    <tr><td>文档名称</td><td>Steam 数据看板 · 产品需求文档（PRD）</td></tr>
+    <tr><td>文档版本</td><td>V1.0</td></tr>
+    <tr><td>产品名称</td><td>SteamInsight · Steam 数据洞察平台</td></tr>
+    <tr><td>产品形态</td><td>Web 数据看板（单文件 HTML 原型 / 待接入后端接口）</td></tr>
+    <tr><td>数据快照</td><td>2026-10-22（日活明细截至 2026-10-21）</td></tr>
+    <tr><td>文档范围</td><td>数据字段释义、统计维度、计算口径、图表与模块说明、接口要求</td></tr>
+    <tr><td>不包含范围</td><td>UI 视觉规格（字号 / 颜色 / 间距等），实现以现有 HTML 为准</td></tr>
+    <tr><td>交互原型</td><td><a href="../dashboard/index.html?login=1" target="_blank" rel="noopener" style="color:var(--brand);font-weight:500">打开数据平台原型 ↗</a>　<span style="color:var(--text-3)">（新页签打开并先进入登录页；登录账号 <code>admin</code> / 密码 <code>steam2026</code>，已预填）</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>1.2 阅读对象</h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>角色</th><th>关注章节</th></tr></thead>
+  <tbody>
+    <tr><td>产品 / 运营</td><td>第 2、3 章与第 7～12 章各页面功能需求，确认指标口径是否符合业务预期</td></tr>
+    <tr><td>数据开发</td><td>第 4 章口径基础、第 13 章接口要求，评估取数方案与口径实现</td></tr>
+    <tr><td>前端开发</td><td>第 5～12 章各页面功能需求，配合 1.1 的交互原型链接核对</td></tr>
+    <tr><td>测试</td><td>各页面字段释义表，作为验收用例的依据</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>1.3 名词与术语</h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>术语</th><th>定义</th></tr></thead>
+  <tbody>
+    <tr><td>Steam 授权用户</td><td>雷神和 NN 的用户在各自平台内通过 Steam 接口绑定了自己的 Steam 账号，使「平台账号 ↔ Steam 账号」建立关联的用户。同一自然人在雷神与 NN 各绑定一次时，按雷神用户 ID 与 NN 用户 ID 的关联关系去重后计为 1 人（详见第 4 章）。</td></tr>
+    <tr><td>YOP Steam 授权用户</td><td>用户从 NN / 雷神授权登录 YoPlay 商城后，将其「是否已绑定 Steam」的信息带过去，由 YoPlay 商城侧完成统计。<strong>不是</strong>用户在 YoPlay 商城内自行绑定（详见第 4 章 4.4）。</td></tr>
+    <tr><td>Steam 授权用户总数</td><td>去重后的 Steam 授权用户人数，是多数「占比」类指标的分母。</td></tr>
+    <tr><td>绑定授权用户</td><td>已完成 Steam 授权、且可读取游戏库与愿望单的用户。</td></tr>
+    <tr><td>统计周期</td><td>由顶栏时间选择器确定的时间区间，全站所有模块共用同一区间。</td></tr>
+    <tr><td>数据快照日</td><td>Steam 侧数据的最新日期 2026-10-21，所有「截至」「累计」类口径以该日为准。</td></tr>
+    <tr><td>去重（DAU）</td><td>同一用户在一日内多次行为只计 1 人；跨日不去重。</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>1.4 数据真实度标记</h3>
+<p>本文所有字段均标注数据来源等级，便于开发评估工作量、避免把演示数据当作真实结论。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>标记</th><th>含义</th></tr></thead>
+  <tbody>
+    <tr><td><span class="tag tag-real">真实</span></td><td>来自 Steam 接口或各平台接口的真实统计</td></tr>
+    <tr><td><span class="tag tag-calc">派生</span></td><td>由真实数据计算得出（如占比、增长率、人均值）</td></tr>
+    <tr><td><span class="tag tag-demo">演示</span></td><td>当前为演示数据，接入接口后需替换</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>1.5 版本记录</h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>版本</th><th>日期</th><th>变更说明</th></tr></thead>
+  <tbody>
+    <tr><td>V1.0</td><td>2026-12-08</td><td>首版：完成 6 个页面的字段与口径梳理，补充接口要求与口径确认结果</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="ch2">2. 产品概述</h2>
+
+<h3>2.1 产品背景</h3>
+<p>雷神加速器、NN 社区、YoPlay 商城三端各自与 Steam 建立了账号授权关系，但三端的数据长期割裂：运营想知道「Steam 授权用户在哪个端更活跃」「商城缺哪些商品」，需要跨系统人工取数，口径也不统一。</p>
+<p>本平台将三端的 Steam 相关数据聚合到同一套口径下，形成统一的授权、活跃、转化与选品视图。</p>
+
+<h3>2.2 产品目标</h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>编号</th><th>目标</th><th>衡量方式</th></tr></thead>
+  <tbody>
+    <tr><td>G1</td><td>统一 Steam 授权用户口径，消除三端各自统计导致的数字不一致</td><td>各页面「Steam 授权用户」数值一致</td></tr>
+    <tr><td>G2</td><td>让运营快速定位各端的活跃与转化卡点</td><td>单页内可完成「看趋势 → 看漏斗 → 下钻游戏」</td></tr>
+    <tr><td>G3</td><td>支撑 YoPlay 选品决策，减少「用户想要但没货」的缺口</td><td>缺品清单可量化、可排序</td></tr>
+    <tr><td>G4</td><td>沉淀单款游戏的完整画像，支持专题分析</td><td>任一游戏可下钻到画像与每日明细</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>2.3 用户与使用场景</h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>用户角色</th><th>典型场景</th><th>主要用到</th></tr></thead>
+  <tbody>
+    <tr><td>运营（雷神 / NN）</td><td>周会前拉取活跃与留存数据，评估近期活动效果</td><td>数据总览、雷神页、NN 页</td></tr>
+    <tr><td>商城选品</td><td>寻找「愿望单高但商城缺货」的游戏，生成采购清单</td><td>YoPlay 页</td></tr>
+    <tr><td>社区运营</td><td>判断哪些游戏该优先开社区、哪些用户值得重点维护</td><td>NN 页（运营优先级、裂变种子）</td></tr>
+    <tr><td>产品</td><td>分析单款游戏的四端表现，定位体验问题</td><td>游戏专题分析</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>2.4 产品价值</h3>
+<ul>
+  <li><strong>降本</strong>：把跨系统取数、手工对齐口径的工作固化在看板里，省去反复提数。</li>
+  <li><strong>增效</strong>：三段漏斗 + 机会池让「发现问题 → 定位原因 → 采取动作」在一个页面内闭环。</li>
+  <li><strong>决策支撑</strong>：选品机会池与社区运营优先级直接输出可执行清单，而非仅提供原始数据。</li>
+</ul>
+
+<h2 id="ch3">3. 需求范围</h2>
+
+<h3>3.1 功能范围</h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>模块</th><th>功能点</th><th>优先级</th></tr></thead>
+  <tbody>
+    <tr><td>登录与账号</td><td>账号密码登录、密码显隐、登录态保持、账号菜单、修改密码、退出登录</td><td>P0</td></tr>
+    <tr><td>全局</td><td>全局时间区间选择、指标口径提示、侧边导航、表格通用规则</td><td>P0</td></tr>
+    <tr><td>数据总览</td><td>4 个 KPI、活跃趋势图、三段转化漏斗、重点游戏机会池</td><td>P0</td></tr>
+    <tr><td>Steam 原始数据</td><td>4 个 KPI、愿望单 / 总时长 / 注册年限 / 账号价值 / 游戏库 5 张明细</td><td>P1</td></tr>
+    <tr><td>雷神 x Steam 数据</td><td>4 个 KPI、日活、月活、游戏启动排行、时长分布</td><td>P0</td></tr>
+    <tr><td>NN x Steam 数据</td><td>4 个 KPI、行为路径、行为结构、运营优先级、裂变种子、7 日留存</td><td>P0</td></tr>
+    <tr><td>YoPlay x Steam 数据</td><td>3 个 KPI、入库 TOP100、愿望单 TOP100、选品机会池</td><td>P0</td></tr>
+    <tr><td>游戏专题分析</td><td>搜索、游戏画像、游玩率、活跃趋势、每日明细</td><td>P1</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>3.2 不在本期范围</h3>
+<ul>
+  <li>自助注册与账号权限体系（当前由管理员统一开通）。</li>
+  <li>数据导出为 Excel / PDF（当前不提供导出入口）。</li>
+  <li>用户级明细下钻到个人（仅聚合数据与 Top 榜单）。</li>
+  <li>实时数据刷新（当前为按天更新，T+1：每天 9:00 更新昨日数据）。</li>
+</ul>
+
+<h3>3.3 依赖与前提</h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>依赖项</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>Steam 数据接口</td><td>提供账号基础、游戏库、愿望单、最近游玩数据</td></tr>
+    <tr><td>雷神查询接口</td><td>提供绑定关系、加速日活、加速时长、游戏启动、流程漏斗</td></tr>
+    <tr><td>NN 查询接口</td><td>提供绑定关系、社区活跃、行为路径、组队语音、社交关系、留存</td></tr>
+    <tr><td>YoPlay 查询接口</td><td>提供来源与绑定标记、商城活跃、商品库、转化流程</td></tr>
+    <tr><td>用户 ID 关联映射</td><td>雷神用户 ID 与 NN 用户 ID 的对应关系表，用于跨端去重</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>3.4 功能需求总览</h3>
+<p>平台共 6 个页面，各页面的详细字段与口径见第 7～12 章。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>页面</th><th>回答的问题</th><th>章节</th></tr></thead>
+  <tbody>
+    <tr><td>数据总览</td><td>整体盘子多大、哪个端更活跃、转化卡在哪、哪些游戏优先跟进</td><td>第 7 章</td></tr>
+    <tr><td>Steam 原始数据</td><td>授权用户的 Steam 资产长什么样</td><td>第 8 章</td></tr>
+    <tr><td>雷神 x Steam 数据</td><td>授权用户在雷神用得怎么样、玩什么、时长结构如何</td><td>第 9 章</td></tr>
+    <tr><td>NN x Steam 数据</td><td>授权用户在 NN 做什么、哪些游戏该优先运营、留存如何</td><td>第 10 章</td></tr>
+    <tr><td>YoPlay x Steam 数据</td><td>商城的活跃与商品缺口在哪、该采买什么</td><td>第 11 章</td></tr>
+    <tr><td>游戏专题分析</td><td>单款游戏的四端表现与逐日明细</td><td>第 12 章</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="ch4">4. 数据与口径基础</h2>
+
+<h3>4.1 Steam 数据来源</h3>
+<p>本平台中所有 Steam 侧数据均通过 <strong>Steam 数据接口</strong>获取，包含：账号基础信息（等级、注册时间、账号年龄）、游戏库（拥有游戏清单、累计游玩时长）、愿望单（愿望单游戏清单）、最近游玩时间等。</p>
+<div class="note">
+  接口数据按 <strong>天</strong>更新（T+1）：每天上午 9 点更新昨日数据。因此看板中的"今日"数据在次日 9 点后才可见，所有趋势均为<strong>按天快照</strong>，不代表实时库存或实时行为。每个图表在接入真实数据后，需补充快照日期、样本量与数据覆盖率。
+</div>
+
+<h3>4.2 Steam 授权用户的口径</h3>
+<p>Steam 授权用户 = 雷神侧绑定 Steam 的用户 ∪ NN 侧绑定 Steam 的用户，并按雷神用户 ID 与 NN 用户 ID 的关联关系去重。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>步骤</th><th>规则</th></tr></thead>
+  <tbody>
+    <tr><td>① 绑定判定</td><td>用户在雷神加速器或 NN 社区内，通过 Steam 接口完成账号绑定，且授权范围可读取游戏库与愿望单</td></tr>
+    <tr><td>② 跨端去重</td><td>同一自然人在雷神与 NN 各绑定一次时，依据<strong>雷神用户 ID 与 NN 用户 ID 的关联映射</strong>合并为 1 人</td></tr>
+    <tr><td>③ 统计口径</td><td>任一时刻的累计去重用户数；按周期统计时取周期内的去重用户</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>4.3 需要与 Steam 交叉对比的数据</h3>
+<p>NN 社区、雷神加速器、YoPlay 商城三端的业务数据（活跃、社区行为、组队、加速、商城行为等）<strong>不来自 Steam</strong>，而是各平台提供对应的<strong>查询接口</strong>，按用户维度与 Steam 授权用户做交叉统计后得出。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>平台</th><th>需提供的查询能力</th><th>用于</th></tr></thead>
+  <tbody>
+    <tr><td>雷神加速器</td><td>按周期返回「已绑定 Steam 的雷神用户」的加速日活、加速成功记录、加速时长、游戏启动记录</td><td>KPI 第 3 张、雷神页全部指标</td></tr>
+    <tr><td>NN 社区</td><td>按周期返回「已绑定 Steam 的 NN 用户」的社区活跃、8 类行为的去重用户数、组队语音参与、活跃天数分布、留存队列</td><td>KPI 第 4 张、NN 页全部指标、留存</td></tr>
+    <tr><td>YoPlay 商城</td><td>按周期返回从 NN / 雷神授权登录的用户的商城活跃、商品浏览、下单、支付成功数据，并携带 Steam 绑定标记</td><td>YoPlay 页全部指标</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>4.4 YoPlay 侧 Steam 授权用户的特殊口径</h3>
+<p>YoPlay 的 Steam 授权用户<strong>不是用户在 YoPlay 站内绑定的</strong>。实际链路是：用户已在 NN 或雷神完成 Steam 授权，从 NN / 雷神<strong>授权登录</strong> YoPlay 时，把「是否已绑定 Steam」的标记一并带过去，由 YoPlay 商城侧据此统计。</p>
+<div class="note warn">
+  <b>因此 YoPlay 侧不做个人级结论</b>：不展示「某个 Steam 用户买了什么」，只做聚合需求匹配与转化统计。
+</div>
+
+<h3>4.5 关键计算口径总表</h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>指标</th><th>计算口径</th></tr></thead>
+  <tbody>
+    <tr><td>Steam 授权用户游戏日活</td><td>统计周期内已授权 Steam 账号的用户中，在 Steam 端有游戏行为的去重用户数；游戏行为依据 Steam 端内「最近有玩游戏的时间」判定</td></tr>
+    <tr><td>游戏日活占授权用户</td><td>Steam 授权用户游戏日活 ÷ Steam 授权用户总数 × 100%</td></tr>
+    <tr><td>雷神Steam授权用户加速日活</td><td>统计周期内已授权 Steam 账号中，在雷神加速器内成功加速的用户数；占授权用户 = 该值 ÷ Steam 授权用户总数 × 100%</td></tr>
+    <tr><td>NNSteam授权用户社区日活</td><td>统计周期内已授权 Steam 账号中，在 NN 社区有活跃行为的用户数（进入语音房、浏览社区导航内容、发布大厅消息、评论文章等）；占授权用户 = 该值 ÷ Steam 授权用户总数 × 100%</td></tr>
+    <tr><td>Steam授权用户活跃率（NN）</td><td>在 NN 活跃的 Steam 授权用户数 ÷ NN 的活跃总用户数 × 100%</td></tr>
+    <tr><td>Steam授权用户组队率</td><td>参与组队的 Steam 授权用户数 ÷ NN 的组队总户数 × 100%</td></tr>
+    <tr><td>占 YOP 商城的活跃率</td><td>Steam 授权用户在 YOP 商城的活跃用户数 ÷ YOP 的活跃用户数 × 100%</td></tr>
+    <tr><td>游戏游玩率</td><td>当日游玩过该游戏的 Steam 授权用户数 ÷ 持有该游戏的授权用户数 × 100%</td></tr>
+    <tr><td>NN 社区活跃率（单游戏）</td><td>该游戏社区内活跃且持有该游戏的 Steam 用户数 ÷ 该社区活跃人数 × 100%</td></tr>
+    <tr><td>YoPlay 商品覆盖率</td><td>有可售 SKU 的目标游戏数 ÷ 目标游戏数，可按愿望单人数加权</td></tr>
+    <tr><td>导流转化率</td><td>YoPlay 支付成功的来源用户数 ÷ 从 NN / 雷神进入 YoPlay 的来源用户数（≠ Steam 用户购买转化率）</td></tr>
+    <tr><td>登录成功（漏斗首环节）</td><td>当日「来活跃过」的用户数（用户 × 自然日去重）。判定方式：当日有<strong>任一接口调用记录</strong>或<strong>任一心跳上报</strong>即计入，不区分接口类型与频次；不统计登录动作本身。跨天不重新登录的会话按自然日分别计入</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="ch5">5. 全局功能</h2>
+
+<h3>5.1 全局时间区间选择</h3>
+<p>全站时间筛选统一收在<strong>顶栏右侧</strong>，各模块内部不再有独立的时间下拉。选择结果对全站所有模块生效。</p>
+
+<figure class="shot-mid">
+  <img src="docs-assets/topbar-date.png" alt="顶栏时间选择器" />
+  <figcaption>顶栏时间选择器：显示当前区间（如 2026-10-15 ～ 2026-10-21）</figcaption>
+</figure>
+
+<h4>5.1.1 交互与规则</h4>
+<ul>
+  <li>点击顶栏时间按钮，展开区间选择浮层，包含左侧快捷档位与右侧双月日历。</li>
+  <li>快捷档位：今天、昨天、近 7 天、近 14 天、近 30 天、近 90 天；也可在日历中手选到最长一年。</li>
+  <li>快捷档位<strong>只更新待选区间，不立即生效</strong>；必须点击「应用」才提交并关闭浮层。</li>
+  <li>点「取消」或点浮层外部关闭时，顶栏保持原区间不变。</li>
+  <li>可选日期范围为<strong>近一年</strong>：<code>2025-10-22</code> ～ <code>2026-10-21</code>（含首尾共 365 天），超出该范围的日期在日历中置灰不可选。</li>
+  <li>也可在日历上手选起止日期，形成自定义区间。</li>
+</ul>
+
+<figure class="shot-mid">
+  <img src="docs-assets/date-picker.png" alt="时间区间选择浮层" />
+  <figcaption>区间选择浮层：左侧快捷档位 + 右侧双月日历，底部为「数据截至」提示与取消 / 应用按钮</figcaption>
+</figure>
+
+<h4>5.1.2 区间长度与各模块的关系</h4>
+<div class="note">
+  切换区间后，各模块按自身数据覆盖范围取<strong>交集</strong>展示：
+  <ul style="margin-bottom:0">
+    <li>日活明细类（如雷神日活）真实数据仅覆盖 2026-09-22 ～ 2026-10-21，选择更长的区间（含一年区间）时会自动裁剪到有数据的部分；</li>
+    <li>月活类固定展示最近 12 个自然月，不受区间影响；</li>
+    <li>快照类（如时长分布）标注「截至 2026-10-21」，不用区间口径。</li>
+  </ul>
+</div>
+
+<h3>5.2 指标口径提示（?）</h3>
+<p>每个 KPI 卡片标题后、每个图例项后、部分表头后均带一个「?」图标。鼠标移入时以浮窗显示该字段的<strong>算法与口径说明</strong>；移出或滚动页面时浮窗关闭。</p>
+<div class="note">
+  「?」中的文案即本需求文档对应的字段释义，二者必须保持一致。新增或修改字段口径时，需同步更新「?」文案。
+</div>
+
+<figure class="shot-mid">
+  <img src="docs-assets/tooltip-demo.png" alt="指标口径浮窗" />
+  <figcaption>KPI 卡片口径浮窗示意（悬停「?」显示算法）</figcaption>
+</figure>
+
+<h3>5.3 侧边导航</h3>
+<p>左侧为页面导航，共 6 项：数据总览、Steam 原始数据、雷神 x Steam 数据、NN x Steam 数据、YoPlay x Steam 数据、游戏专题分析。</p>
+<ul>
+  <li>当前页面高亮，切换后刷新仍停留在该页（记录于浏览器本地存储）。</li>
+  <li>侧栏底部显示当前<strong>数据快照时间</strong>。</li>
+  <li>侧栏顶部为应用切换器，展示当前应用名（NN社区生产数据）。</li>
+</ul>
+
+<figure style="max-width:520px">
+  <img src="docs-assets/nav.png" alt="侧边导航" />
+  <figcaption>侧边导航：品牌标识 + 应用切换器 + 6 个页面入口（当前页高亮）</figcaption>
+</figure>
+
+<h3>5.4 数据表格通用规则</h3>
+<ul>
+  <li>长表格采用<strong>限高滚动</strong>，表头吸顶，底部渐隐提示还有更多内容。</li>
+  <li>表格首列为「游戏名称」时固定左对齐；数值列一律右对齐以保证同位数可比。</li>
+  <li>排名列居中显示。</li>
+  <li>列表型数据的行可点击，点击后跳转到「游戏专题分析」并定位该游戏。</li>
+</ul>
+
+<h2 id="ch6">6. 登录与账号</h2>
+
+<h3>6.1 模块说明</h3>
+<p>看板为内部数据工具，需登录后访问。登录成功后进入「数据总览」；登录态保存在浏览器本地，刷新后保持。</p>
+<p>登录页为左右两栏结构：左侧为产品标识与数据示意（图表、指标卡、环形图等<strong>纯装饰性示意</strong>，不承载真实数据），右侧为登录表单。</p>
+
+<figure>
+  <img src="docs-assets/login-v2.png" alt="登录页" />
+  <figcaption>登录页：左侧产品标识与数据示意，右侧账号 + 密码表单</figcaption>
+</figure>
+
+<div class="note">
+  <b>左侧示意的定位</b>：左侧的折线柱状图、61% 环形图、18,642 等数值均为<strong>界面示意</strong>，用于传达「这是一个数据平台」的观感，不读取任何真实接口，也不代表当前数据快照。
+</div>
+
+<h3>6.2 账号开通与初始密码</h3>
+<p>平台<strong>不提供自助注册</strong>，账号由管理员统一开通。开通流程与密码规则如下：</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>环节</th><th>规则</th></tr></thead>
+  <tbody>
+    <tr><td>账号开通</td><td>由管理员在后台创建账号并分配数据权限，账号即为登录名（如 <code>admin</code>）</td></tr>
+    <tr><td>初始密码</td><td>账号开通时由系统<strong>随机生成一个初始密码</strong>，通过安全渠道下发给用户，不通过看板页面展示</td></tr>
+    <tr><td>首次登录</td><td>用户使用账号 + 初始密码登录，登录后应尽快在右上角「修改密码」中重置为自己的密码</td></tr>
+    <tr><td>密码规则</td><td>8～20 位，且<strong>同时包含字母与数字</strong>；不支持空格与中文</td></tr>
+    <tr><td>密码存储</td><td>由后端加密存储，前端不回显、不记录明文；传输需走 HTTPS</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note warn">
+  <b>初始密码的使用约束</b>：初始密码仅用于首次登录，不具备长期有效性。建议后端增加「首次登录强制修改密码」与「初始密码有效期」策略，降低弱口令风险。当前原型为演示环境，初始密码固定为 <code>steam2026</code>。
+</div>
+
+<h3>6.3 登录字段与规则</h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>字段</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>标题</td><td>「用户登录」，副标题「使用数据平台账号进入数据看板」</td></tr>
+    <tr><td>账号</td><td>数据平台账号，必填。演示环境预填 <code>admin</code></td></tr>
+    <tr><td>密码</td><td>账号密码，必填，默认密文显示，支持「显示 / 隐藏」切换（眼睛图标）。演示环境预填初始密码</td></tr>
+    <tr><td>账号开通提示</td><td>「内部数据平台，账号由管理员统一开通」——说明账号来源，不提供自助注册入口</td></tr>
+    <tr><td>数据快照提示</td><td>左下角「数据按天更新（T+1）：每天上午 9 点更新昨日数据」，说明数据更新频率</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>6.4 登录交互规则</h3>
+<ul>
+  <li>打开页面时账号密码已预填，直接点「登录」即可进入看板。</li>
+  <li>账号或密码为空 / 不正确时，在对应输入框下方给出明确的错误文案，<strong>文案须按下表逐字实现</strong>，不得简写或临场发挥。</li>
+  <li>点击密码框右侧眼睛图标，在明文与密文之间切换。</li>
+  <li>提交后按钮进入加载态并禁用，校验通过即进入看板。</li>
+</ul>
+
+<h4>6.4.1 错误提示文案规范</h4>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>场景</th><th>触发条件</th><th>提示位置</th><th>提示文案</th></tr></thead>
+  <tbody>
+    <tr><td>账号为空</td><td>账号输入框为空时点击「登录」</td><td>账号输入框下方</td><td><code>请输入账号</code></td></tr>
+    <tr><td>密码为空</td><td>密码输入框为空时点击「登录」</td><td>密码输入框下方</td><td><code>请输入密码</code></td></tr>
+    <tr><td>账号或密码错误</td><td>账号不存在，或密码与当前生效密码不匹配</td><td>密码输入框下方</td><td><code>账号或密码不正确，请重新输入</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note">
+  <b>文案实现要求</b>
+  <ul style="margin-bottom:0">
+    <li>「账号或密码错误」<strong>不区分</strong>是账号错还是密码错，避免被用于探测账号是否存在。</li>
+    <li>提示出现时，对应输入框边框变色并轻微抖动；用户修改该输入框内容后，提示自动消失。</li>
+    <li>以上文案为最终稿，开发不得改写为「输入有误」「登录失败」等笼统表述。</li>
+  </ul>
+</div>
+
+<h3>6.5 右上角账号菜单</h3>
+<p>登录后，顶栏右上角显示当前登录账号。鼠标移入该区域时<strong>展开下拉菜单</strong>，包含两项操作。</p>
+
+<figure style="max-width:300px">
+  <img src="docs-assets/user-menu.png" alt="账号下拉菜单" />
+  <figcaption>账号菜单：鼠标移入后展开「修改密码」「退出登录」</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>菜单项</th><th>行为</th></tr></thead>
+  <tbody>
+    <tr><td>修改密码</td><td>关闭菜单，弹出「修改密码」弹窗（见 6.6）</td></tr>
+    <tr><td>退出登录</td><td>清除本地登录态，返回登录页；账号密码预填保留，便于再次进入</td></tr>
+  </tbody>
+</table>
+</div>
+<ul>
+  <li>触发方式：鼠标移入展开，移出自动收起；点击头像也可切换展开 / 收起（兼容触屏与键盘）。</li>
+  <li>点击菜单外部区域或按 <code>Esc</code> 关闭菜单。</li>
+</ul>
+
+<h3>6.6 修改密码</h3>
+<p>登录用户可在「修改密码」弹窗中重置自己的登录密码。</p>
+
+<figure style="max-width:420px">
+  <img src="docs-assets/pwd-dialog.png" alt="修改密码弹窗" />
+  <figcaption>修改密码弹窗：新密码 + 确认密码，底部说明密码规则</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>字段</th><th>规则</th></tr></thead>
+  <tbody>
+    <tr><td>新密码</td><td>必填；8～20 位，且同时包含字母与数字；默认密文，支持「显示 / 隐藏」切换</td></tr>
+    <tr><td>确认密码</td><td>必填；必须与新密码完全一致；同样支持「显示 / 隐藏」</td></tr>
+    <tr><td>密码规则提示</td><td>输入框下方常驻提示「密码需 8～20 位，且同时包含字母与数字」</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h4>6.6.1 交互与校验</h4>
+<ul>
+  <li>校验通过后关闭弹窗，并在页面顶部提示「密码修改成功」。</li>
+  <li>修改成功后<strong>新密码立即生效</strong>：下次登录需使用新密码，旧密码失效。</li>
+  <li>点「取消」、右上角关闭按钮、点击遮罩层或按 <code>Esc</code> 均可关闭弹窗，且不修改密码。</li>
+</ul>
+
+<h4>6.6.2 错误提示文案规范</h4>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>场景</th><th>触发条件</th><th>提示位置</th><th>提示文案</th></tr></thead>
+  <tbody>
+    <tr><td>新密码为空</td><td>新密码输入框为空时点击「确认修改」</td><td>新密码输入框下方</td><td><code>请输入新密码</code></td></tr>
+    <tr><td>新密码不合规</td><td>长度不在 8～20 位，或未同时包含字母与数字</td><td>新密码输入框下方</td><td><code>密码需 8～20 位，且同时包含字母与数字</code></td></tr>
+    <tr><td>确认密码为空</td><td>确认密码输入框为空时点击「确认修改」</td><td>确认密码输入框下方</td><td><code>请再次输入新密码</code></td></tr>
+    <tr><td>两次输入不一致</td><td>新密码与确认密码内容不同</td><td>确认密码输入框下方</td><td><code>两次输入的密码不一致</code></td></tr>
+    <tr><td>修改成功</td><td>校验全部通过并保存成功</td><td>页面顶部轻提示（toast）</td><td><code>密码修改成功</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note">
+  <b>文案实现要求</b>
+  <ul style="margin-bottom:0">
+    <li>以上文案为最终稿，开发须逐字实现，不得简写为「密码错误」「修改失败」等笼统表述。</li>
+    <li>「新密码不合规」的提示需说明<strong>具体规则</strong>（长度 + 组成要求），不可只说「格式不正确」。</li>
+    <li>提示出现时对应输入框边框变色；用户修改该输入框内容后，提示自动消失。</li>
+    <li>成功提示为 toast，2 秒左右自动消失，不阻塞操作。</li>
+  </ul>
+</div>
+
+<div class="note warn">
+  <b>原型实现说明</b>：当前为纯前端演示，修改后的密码保存在浏览器本地，仅用于演示校验流程。接入真实环境后须改为调用后端「修改密码」接口，并校验原密码（建议追加「原密码」输入项）、校验密码强度与历史密码重复。
+</div>
+
+<h2 id="ch7">7. 数据总览</h2>
+
+<h3>7.1 页面定位</h3>
+<p>回答「整体盘子有多大、在哪个端更活跃、三段转化卡在哪、哪些游戏该优先跟进」四个问题。页面由 4 个 KPI、1 个趋势图、3 个漏斗、1 个游戏机会池表组成。</p>
+
+<figure>
+  <img src="docs-assets/ov-kpi-row.png" alt="数据总览 KPI 区" />
+  <figcaption>数据总览 KPI 区：4 张卡片，均分一行</figcaption>
+</figure>
+
+<h3>7.2 KPI 指标</h3>
+
+
+<div class="field">
+  <div class="field-head">
+    <h4>7.2.1 ① Steam 授权用户</h4>
+    <span class="tag tag-demo">演示</span>
+  </div>
+  <figure class="shot-narrow"><img src="docs-assets/ov-kpi-1.png" alt="Steam 授权用户" /></figure>
+  <dl>
+    <dt>字段定义</dt><dd>所选周期内，在雷神 / NN 端内完成 Steam 账号授权的去重用户总数。</dd>
+    <dt>统计维度</dt><dd>用户维度去重；雷神与 NN 用户按雷神用户 ID 与 NN 用户 ID 的关联关系去重（同一个人在两端各绑定一次只计 1 人）。</dd>
+    <dt>数据来源</dt><dd>雷神侧绑定接口 + NN 侧绑定接口，按雷神用户 ID 与 NN 用户 ID 的映射关系合并去重。</dd>
+    <dt>底部同比</dt><dd>单日区间显示「比昨日授权用户增长 / 减少 x.x%」；多日区间显示「比上一周期授权用户增长 / 减少 x.x%」。上涨用红色 + ↑，下降用绿色 + ↓（业务约定，与常规涨跌色相反）。</dd>
+    <dt>口径注意</dt><dd>该口径与「绑定授权用户」不同：绑定授权用户是可读取游戏库与愿望单的用户，本卡是完成账号授权的全量去重用户。</dd>
+  </dl>
+</div>
+
+<div class="field">
+  <div class="field-head">
+    <h4>7.2.2 ② Steam 授权用户游戏日活</h4>
+    <span class="tag tag-demo">演示</span>
+  </div>
+  <figure class="shot-narrow"><img src="docs-assets/ov-kpi-2.png" alt="Steam 授权用户游戏日活" /></figure>
+  <dl>
+    <dt>字段定义</dt><dd>统计周期内，已授权 Steam 账号的用户中，在 Steam 端内有游戏行为的去重用户数。</dd>
+    <dt>统计维度</dt><dd>用户维度去重；游戏行为依据 Steam 端内「最近有玩游戏的时间」判定。</dd>
+    <dt>数据来源</dt><dd>Steam 数据接口（最近游玩时间）。</dd>
+    <dt>底部占比</dt><dd>占授权用户 = Steam 授权用户游戏日活 ÷ Steam 授权用户总数 × 100%。</dd>
+  </dl>
+</div>
+
+<div class="field">
+  <div class="field-head">
+    <h4>7.2.3 ③ 雷神Steam授权用户加速日活</h4>
+    <span class="tag tag-demo">演示</span>
+  </div>
+  <figure class="shot-narrow"><img src="docs-assets/ov-kpi-3.png" alt="雷神加速日活" /></figure>
+  <dl>
+    <dt>字段定义</dt><dd>统计周期内，已授权 Steam 账号的用户中，在雷神加速器内成功加速的用户数。</dd>
+    <dt>统计维度</dt><dd>用户维度去重；以「加速成功」为有效行为，仅点击未成功不计入。</dd>
+    <dt>数据来源</dt><dd>雷神加速器查询接口。</dd>
+    <dt>底部占比</dt><dd>占授权用户 = 该日活数 ÷ Steam 授权用户总数 × 100%。</dd>
+  </dl>
+</div>
+
+<div class="field">
+  <div class="field-head">
+    <h4>7.2.4 ④ NN Steam授权用户社区日活</h4>
+    <span class="tag tag-demo">演示</span>
+  </div>
+  <figure class="shot-narrow"><img src="docs-assets/ov-kpi-4.png" alt="NN 社区日活" /></figure>
+  <dl>
+    <dt>字段定义</dt><dd>统计周期内，已授权 Steam 账号的用户中，在 NN 社区有活跃行为的用户数。</dd>
+    <dt>活跃行为</dt><dd>进入语音房、浏览社区导航内容、发布大厅消息、评论文章等。</dd>
+    <dt>统计维度</dt><dd>用户维度去重，一日内多次行为只计 1 人。</dd>
+    <dt>数据来源</dt><dd>NN 社区查询接口。</dd>
+    <dt>底部占比</dt><dd>占授权用户 = 该日活数 ÷ Steam 授权用户总数 × 100%。</dd>
+  </dl>
+</div>
+
+
+
+<h3>7.3 活跃趋势图</h3>
+<ul>
+  <li><strong>横轴</strong>：日期，按顶栏选定的统计周期逐日展示。</li>
+  <li><strong>纵轴</strong>：人数（人）。</li>
+  <li><strong>序列</strong>：共 4 条——游戏活跃用户、NN社区活跃用户、雷神加速用户、YOP商城活跃。</li>
+  <li><strong>悬浮</strong>：鼠标移入显示该日的日期与 4 个序列的具体数值。</li>
+  <li><strong>空值</strong>：某日某端无数据时，该序列该日不绘制数据点（断线），不以 0 补齐。</li>
+</ul>
+
+<figure>
+  <img src="docs-assets/ov-trend.png" alt="Steam 授权用户活跃趋势图" />
+  <figcaption>Steam 授权用户在游戏 / 雷神加速器 / NN 中的活跃趋势图（4 条折线，含图例与悬浮提示）</figcaption>
+</figure>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>序列</th><th>定义</th><th>数据来源</th></tr></thead>
+  <tbody>
+    <tr><td>游戏活跃用户</td><td>统计周期内 Steam 授权用户在 Steam 有游玩该游戏的用户数（去重）</td><td>Steam 接口「最近游玩时间」</td></tr>
+    <tr><td>NN社区活跃用户</td><td>统计周期内 Steam 授权用户在 NN 该游戏社区内活跃的用户数（去重）</td><td>NN 查询接口</td></tr>
+    <tr><td>雷神加速用户</td><td>统计周期内 Steam 授权用户在雷神成功加速该游戏的用户数（去重）</td><td>雷神查询接口</td></tr>
+    <tr><td>YOP商城活跃</td><td>统计周期内 Steam 授权用户在 YOP 商城有活跃行为的用户数（去重）</td><td>YoPlay 查询接口</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note">
+  4 条序列共用同一用户基数（Steam 授权用户），因此可直接横向对比「同一个用户在哪个端更活跃」。图中图例项后的「?」展示与上表一致的释义。
+</div>
+
+<h3>7.4 三段转化漏斗</h3>
+
+
+<p>页面下方并排展示雷神、NN、YoPlay 三段核心转化漏斗，用于判断各端转化卡点。</p>
+
+<div class="note">
+  <b>关于首环节「登录成功」的口径</b>：该环节<strong>不统计登录动作，而是统计当日「来活跃过」的用户</strong>。
+  <ul style="margin-bottom:0">
+    <li><strong>原因</strong>：用户可能长期保持登录态（客户端记住登录、Token 未过期），第二天不会重新登录。若只统计登录事件，首环节会大幅偏低。</li>
+    <li><strong>判定规则</strong>：只要用户当日存在<strong>任一接口调用记录</strong>或<strong>任一心跳上报</strong>，即计入「登录成功」。不区分接口类型、不区分调用频次——<strong>核心只为确认「该用户今天来过」</strong>。</li>
+    <li><strong>不做会话切割</strong>：跨天未重新登录的会话，按自然日分别计入当天，而不是只记在登录当天。统计粒度为「用户 × 自然日」，当日有任意一次有效请求即计 1。</li>
+    <li>三种漏斗（雷神 / NN / YoPlay）的首环节均按此口径，保证分母一致、可比。</li>
+  </ul>
+</div>
+
+
+
+<h4>7.4.1 雷神加速转化漏斗</h4>
+<figure class="shot-mid"><img src="docs-assets/ov-funnel-1.png" alt="雷神加速转化漏斗" /></figure>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>环节</th><th>定义</th></tr></thead>
+  <tbody>
+    <tr><td>登录成功</td><td>当日<strong>来活跃过</strong>的用户数。当日有任一接口调用记录或任一心跳上报即计入，不区分接口类型与频次；跨天不重新登录的会话按自然日分别计入</td></tr>
+    <tr><td>进入游戏加速页</td><td>登录后进入游戏加速页的用户数</td></tr>
+    <tr><td>点击加速按钮</td><td>在加速页点击了加速按钮的用户数</td></tr>
+    <tr><td>加速成功</td><td>点击后实际加速成功的用户数</td></tr>
+  </tbody>
+</table>
+</div>
+<p>每个环节右侧展示<strong>环节人数</strong>与<strong>相对首环节的转化率</strong>（该环节人数 ÷ 登录成功人数）。</p>
+
+<h4>7.4.2 NN 社区转化漏斗</h4>
+<figure class="shot-mid"><img src="docs-assets/ov-funnel-2.png" alt="NN 社区转化漏斗" /></figure>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>环节</th><th>定义</th></tr></thead>
+  <tbody>
+    <tr><td>登录成功</td><td>当日<strong>来活跃过</strong>的用户数。当日有任一接口调用记录或任一心跳上报即计入，不区分接口类型与频次；跨天不重新登录的会话按自然日分别计入</td></tr>
+    <tr><td>进入社区详情页</td><td>进入任一游戏社区详情页的用户数</td></tr>
+    <tr><td>进入语音房</td><td>进入社区语音房的用户数</td></tr>
+    <tr><td>语音组队大于5分钟</td><td>语音房内组队时长超过 5 分钟的用户数</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h4>7.4.3 YoPlay 商城转化漏斗</h4>
+<figure class="shot-mid"><img src="docs-assets/ov-funnel-3.png" alt="YoPlay 商城转化漏斗" /></figure>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>环节</th><th>定义</th></tr></thead>
+  <tbody>
+    <tr><td>登录成功</td><td>当日<strong>来活跃过</strong>的用户数。当日有任一接口调用记录或任一心跳上报即计入，不区分接口类型与频次；跨天不重新登录的会话按自然日分别计入</td></tr>
+    <tr><td>进入商品详情页</td><td>进入任一商品详情页的用户数</td></tr>
+    <tr><td>点击购买</td><td>在详情页点击购买按钮的用户数</td></tr>
+    <tr><td>购买成功</td><td>完成支付并购买成功的用户数</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note">
+  三个漏斗各自独立，首环节人数不同（分别是雷神登录、NN 登录、YoPlay 登录），<strong>不可跨漏斗直接对比</strong>；跨端对比请看 5.2 的趋势图。
+</div>
+
+
+
+<h3>7.5 重点游戏机会池</h3>
+
+<figure>
+  <img src="docs-assets/ov-pool.png" alt="重点游戏机会池" />
+  <figcaption>重点游戏机会池：按愿望单需求与三端覆盖情况排列的 Top100 游戏</figcaption>
+</figure>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>列</th><th>定义</th><th>数据来源</th></tr></thead>
+  <tbody>
+    <tr><td>游戏</td><td>Steam 游戏名称，副行显示发行 / 上线日期</td><td>Steam 接口</td></tr>
+    <tr><td>近7天新增愿望单</td><td>统计周期内把该游戏加入愿望单的 Steam 授权用户数</td><td>Steam 愿望单接口</td></tr>
+    <tr><td>较上期增长</td><td>本期新增愿望单 ÷ 上期新增愿望单 − 1；负值标灰</td><td>派生</td></tr>
+    <tr><td>游戏活跃人数</td><td>周期内玩过该游戏的 Steam 授权用户数</td><td>Steam 接口</td></tr>
+    <tr><td>NN社区活跃率</td><td>该游戏 NN 社区活跃用户 ÷ 社区用户数 × 100%</td><td>NN 查询接口</td></tr>
+    <tr><td>雷神加速覆盖</td><td>该游戏是否在雷神加速器可加速（已覆盖 / 未覆盖）</td><td>雷神查询接口</td></tr>
+    <tr><td>YoPlay商品覆盖</td><td>该游戏在 YoPlay 商城是否有可售 SKU（已覆盖 / 缺商品）</td><td>YoPlay 查询接口</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h4>7.5.1 排序与筛选</h4>
+<ul>
+  <li>默认按「近 7 天新增愿望单」降序，取前 100 名。</li>
+  <li>支持按统计周期切换（昨日 / 近 7 天 / 近 30 天），切换后新增愿望单列与增长列同步变化。</li>
+  <li>「缺商品」标记是选品决策的核心信号：需求高但 YoPlay 无货的游戏应优先采购。</li>
+</ul>
+
+<h2 id="ch8">8. Steam 原始数据</h2>
+
+<h3>8.1 页面定位</h3>
+<p>展示 Steam 授权用户的<strong>原始授权数据</strong>，全部来自雷神加速器授权账号的 Steam 数据导出，是其它页面的数据底座。该页数据为快照口径（截至 2026-10-21），不随顶栏时间区间变化。</p>
+
+<h3>8.2 KPI 指标</h3>
+
+<div class="field">
+  <div class="field-head"><h4>8.2.1 ① 已授权 Steam 账号用户</h4><span class="tag tag-real">真实</span></div>
+  <figure class="shot-narrow"><img src="docs-assets/raw-kpi-1.png" alt="已授权 Steam 账号用户" /></figure>
+  <dl>
+    <dt>字段定义</dt><dd>统计周期内，在<strong>雷神 / NN</strong> 完成 Steam 账号授权的用户数（去重）。</dd>
+    <dt>统计维度</dt><dd>用户维度去重；雷神与 NN 两端合并后按用户去重，同一用户两端各授权一次只计 1 人。按顶栏选择的统计周期取数。</dd>
+    <dt>说明</dt><dd>该值是本页所有「人均」「占比」类指标的分母基础。</dd>
+  </dl>
+</div>
+
+<div class="field">
+  <div class="field-head"><h4>8.2.2 ② Steam授权用户覆盖游戏数</h4><span class="tag tag-real">真实</span></div>
+  <figure class="shot-narrow"><img src="docs-assets/raw-kpi-2.png" alt="Steam授权用户覆盖游戏数" /></figure>
+  <dl>
+    <dt>字段定义</dt><dd>统计周期内，Steam 授权用户的 Steam 库中存在的游戏数量（去重）。</dd>
+    <dt>统计维度</dt><dd>游戏维度去重——同一款游戏被多人拥有只计 1 款。按顶栏选择的统计周期取数。</dd>
+    <dt>说明</dt><dd>反映授权用户的<strong>游戏库广度</strong>，与「游戏库条目数」（含重复）是两个不同口径。</dd>
+  </dl>
+</div>
+
+<div class="field">
+  <div class="field-head"><h4>8.2.3 ③ Steam授权用户人均游戏数量</h4><span class="tag tag-real">真实</span></div>
+  <figure class="shot-narrow"><img src="docs-assets/raw-kpi-3.png" alt="Steam授权用户人均游戏数量" /></figure>
+  <dl>
+    <dt>字段定义</dt><dd>统计周期内，Steam 授权用户 Steam 库中游戏数量的均值。</dd>
+    <dt>计算方式</dt><dd>游戏库条目数 ÷ 公开游戏库用户数。</dd>
+    <dt>统计维度</dt><dd>只统计<strong>公开游戏库</strong>的用户作为分母（隐私设置为私密的用户其库不可读，不计入）。</dd>
+    <dt>口径注意</dt><dd>因此该值不是「总条目数 ÷ 全部授权用户」，分母更小、均值偏高，不宜与外部数据直接对比。</dd>
+  </dl>
+</div>
+
+<div class="field">
+  <div class="field-head"><h4>8.2.4 ④ Steam授权用户愿望单游戏总数</h4><span class="tag tag-real">真实</span></div>
+  <figure class="shot-narrow"><img src="docs-assets/raw-kpi-4.png" alt="Steam授权用户愿望单游戏总数" /></figure>
+  <dl>
+    <dt>字段定义</dt><dd>统计周期内，Steam 授权用户的 Steam 愿望单中的游戏数量（去重）。</dd>
+    <dt>统计维度</dt><dd>游戏维度去重——同一款游戏被多人加入愿望单只计 1 款。按顶栏选择的统计周期取数；只统计公开愿望单。</dd>
+    <dt>说明</dt><dd>该值衡量「需求池」的宽度，与 7.5（重点游戏机会池）、11.4（愿望单新增 TOP100）互为补充：前者是总宽度，后两者是单款游戏的集中度。</dd>
+  </dl>
+</div>
+
+<h3>8.3 Steam授权用户愿望单</h3>
+<figure><img src="docs-assets/raw-wish.png" alt="愿望单" /></figure>
+<p>展示授权用户愿望单中最常被添加的游戏，用于发现「用户想要但没有」的需求。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>列</th><th>定义</th></tr></thead>
+  <tbody>
+    <tr><td>#</td><td>排名，按添加人数降序</td></tr>
+    <tr><td>游戏名称</td><td>Steam 游戏名称</td></tr>
+    <tr><td>添加人数</td><td>把该游戏加入愿望单的授权用户数</td></tr>
+    <tr><td>占Steam授权用户</td><td>Steam 授权用户中添加该游戏到愿望单的用户数 ÷ Steam 授权用户总数 × 100%</td></tr>
+    <tr><td>原价</td><td>该游戏的 Steam 原价（本地货币），免费或未定价显示「—」</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>8.4 Steam授权用户游戏总时长</h3>
+<figure><img src="docs-assets/raw-time.png" alt="游戏总时长" /></figure>
+<p>展示 Steam 授权用户累计游玩时长最高的游戏。时长数据来自 <strong>Steam 接口</strong>，由 Steam 侧记录的该游戏游玩时长汇总得出。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>列</th><th>定义</th></tr></thead>
+  <tbody>
+    <tr><td>#</td><td>排名，按累计游戏时长降序</td></tr>
+    <tr><td>游戏名称</td><td>Steam 游戏名称</td></tr>
+    <tr><td>累计游戏时长</td><td>拥有该游戏的 Steam 授权用户游玩该游戏的总时长（小时），数据可从 <strong>Steam 接口</strong>获取；行内含相对最高值的比例条</td></tr>
+    <tr><td>拥有用户</td><td>拥有该游戏的 Steam 授权用户数量</td></tr>
+    <tr><td>人均时长</td><td>拥有该游戏的 Steam 授权用户平均游戏时长（小时）。<br />人均时长 = 拥有该游戏的 Steam 授权用户游玩该游戏的总时长 ÷ 拥有该游戏的 Steam 授权用户数量</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="note">
+  「累计时长高」与「人均时长高」含义不同：前者可能是老游戏用户基数大，后者才反映单用户的投入深度。两者结合看能区分「大众长线游戏」与「小而深」的游戏。
+</div>
+
+<h3>8.5 Steam授权用户注册Steam年限</h3>
+<figure><img src="docs-assets/raw-age.png" alt="注册年限" /></figure>
+<p>按 Steam 账号注册时间计算账号年龄，展示最资深的授权用户。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>列</th><th>定义</th></tr></thead>
+  <tbody>
+    <tr><td>#</td><td>排名，按账号年龄降序</td></tr>
+    <tr><td>Steam 昵称</td><td>Steam 账号昵称</td></tr>
+    <tr><td>注册时间</td><td>Steam 账号注册日期</td></tr>
+    <tr><td>账号年龄</td><td>注册时间至快照日的年数</td></tr>
+    <tr><td>游戏数</td><td>该用户游戏库中的游戏款数</td></tr>
+    <tr><td>累计游戏时长</td><td>该用户所有游戏的游玩时长合计（小时）</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>8.6 Steam授权用户账号价值</h3>
+<figure><img src="docs-assets/raw-value.png" alt="账号价值" /></figure>
+<p>展示按游戏库现价估算价值最高的授权用户。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>列</th><th>定义</th></tr></thead>
+  <tbody>
+    <tr><td>#</td><td>排名，按账号价值降序</td></tr>
+    <tr><td>Steam 昵称</td><td>Steam 账号昵称</td></tr>
+    <tr><td>账号价值</td><td>该用户游戏库按 Steam 现价估算的价值合计</td></tr>
+    <tr><td>游戏数</td><td>该用户游戏库中的游戏款数</td></tr>
+    <tr><td>累计游戏时长</td><td>该用户所有游戏的游玩时长合计（小时）</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>8.7 Steam授权用户游戏库</h3>
+<figure><img src="docs-assets/raw-lib.png" alt="游戏库" /></figure>
+<p>展示授权用户游戏库中覆盖人数最多的游戏。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>列</th><th>定义</th></tr></thead>
+  <tbody>
+    <tr><td>#</td><td>排名，按拥有用户降序</td></tr>
+    <tr><td>游戏名称</td><td>Steam 游戏名称</td></tr>
+    <tr><td>拥有用户</td><td>库内拥有该游戏的授权用户数</td></tr>
+    <tr><td>覆盖授权用户</td><td>拥有用户 ÷ Steam 授权用户总数 × 100%</td></tr>
+    <tr><td>累计游戏时长</td><td>所有授权用户在该游戏上的游玩时长合计（小时）</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="note">
+  「覆盖授权用户」是判断<strong>游戏普及度</strong>的关键：占比越高说明该游戏越接近「人手一份」，适合做活动落地页或社区入口。
+</div>
+
+<h2 id="ch9">9. 雷神 x Steam 数据</h2>
+
+<h3>9.1 页面定位</h3>
+<p>聚焦雷神加速器侧，回答「Steam 授权用户在雷神有多少、用得怎么样、玩什么游戏、时长结构如何」。</p>
+
+<h3>9.2 KPI 指标</h3>
+
+<div class="field">
+  <div class="field-head"><h4>9.2.1 ① 雷神Steam授权用户数</h4><span class="tag tag-real">真实</span></div>
+  <figure class="shot-narrow"><img src="docs-assets/accel-kpi-1.png" alt="雷神Steam授权用户数" /></figure>
+  <dl>
+    <dt>字段定义</dt><dd>统计周期内，在雷神端内成功授权 Steam 账户的用户数。</dd>
+    <dt>统计维度</dt><dd>用户维度去重；只计雷神端内的绑定，不含 NN 端。</dd>
+    <dt>底部同比</dt><dd>与上一周期的同指标比较，红涨绿跌。</dd>
+  </dl>
+</div>
+
+<div class="field">
+  <div class="field-head"><h4>9.2.2 ② 雷神Steam授权用户加速日活</h4><span class="tag tag-real">真实</span></div>
+  <figure class="shot-narrow"><img src="docs-assets/accel-kpi-2.png" alt="雷神加速日活" /></figure>
+  <dl>
+    <dt>字段定义</dt><dd>统计周期内，已授权 Steam 账号的用户中在雷神加速器内成功加速的用户数。</dd>
+    <dt>统计维度</dt><dd>用户维度去重；「加速成功」为有效行为。</dd>
+    <dt>底部占比</dt><dd>占授权用户 = 该日活数 ÷ Steam 授权用户总数 × 100%。</dd>
+  </dl>
+</div>
+
+<div class="field">
+  <div class="field-head"><h4>9.2.3 ③ Steam授权用户加速峰值</h4><span class="tag tag-real">真实</span></div>
+  <figure class="shot-narrow"><img src="docs-assets/accel-kpi-3.png" alt="加速峰值" /></figure>
+  <dl>
+    <dt>字段定义</dt><dd>统计周期内，雷神 Steam 授权用户加速日活的<strong>当日最高值</strong>。</dd>
+    <dt>统计维度</dt><dd>在周期内逐日计算日活，取最大值及其发生日期。</dd>
+    <dt>用途</dt><dd>衡量容量上限与峰值负载；用于服务器容量规划与活动峰值评估。</dd>
+  </dl>
+</div>
+
+<div class="field">
+  <div class="field-head"><h4>9.2.4 ④ 雷神Steam授权用户累计游戏总时长</h4><span class="tag tag-real">真实</span></div>
+  <figure class="shot-narrow"><img src="docs-assets/accel-kpi-4.png" alt="累计游戏总时长" /></figure>
+  <dl>
+    <dt>字段定义</dt><dd>统计周期内，雷神 Steam 授权用户累计游戏总时长。</dd>
+    <dt>统计维度</dt><dd>用户维度累加；游戏时长通过<strong>在雷神加速的时长总和</strong>统计。</dd>
+    <dt>口径注意</dt><dd>该值为「加速时长」，与 Steam 官方记录的游戏时长不等价——未通过雷神加速时段的游玩不计入。</dd>
+  </dl>
+</div>
+
+<h3>9.3 用户日活</h3>
+<figure><img src="docs-assets/accel-dau.png" alt="用户日活" /></figure>
+<ul>
+  <li><strong>横轴</strong>：日期；<strong>纵轴</strong>：人数。</li>
+  <li><strong>序列</strong>：单条——雷神 Steam 授权用户加速日活。</li>
+  <li><strong>数据范围</strong>：真实数据覆盖 2026-09-22 ～ 2026-10-21；选择更长区间时自动裁剪。</li>
+  <li><strong>悬浮</strong>：显示日期与当日日活人数。</li>
+</ul>
+<div class="note">
+  「日活」是<strong>逐日去重</strong>：同一用户连续 3 天加速，计为 3 人日。因此周期内日活求和不等于周期去重用户数。
+</div>
+
+<h3>9.4 用户月活</h3>
+<figure><img src="docs-assets/accel-mau.png" alt="用户月活" /></figure>
+<ul>
+  <li><strong>横轴</strong>：月份（最近 12 个自然月，如 25-11 ～ 26-10）；<strong>纵轴</strong>：人数。</li>
+  <li><strong>序列</strong>：单条——雷神 Steam 授权用户月活。</li>
+  <li><strong>口径</strong>：当月内至少加速成功 1 次的去重用户数。固定展示最近 12 个月，不随顶栏区间变化。</li>
+  <li><strong>柱状交互</strong>：点击某个月份柱，下方联动展示该月明细。</li>
+</ul>
+
+<h3>9.5 游戏启动排行</h3>
+<figure><img src="docs-assets/accel-launch.png" alt="游戏启动排行" /></figure>
+<p>展示周期内启动次数最高的 100 款游戏。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>列</th><th>定义</th></tr></thead>
+  <tbody>
+    <tr><td>#</td><td>排名，按启动次数降序</td></tr>
+    <tr><td>游戏名称</td><td>Steam 游戏名称</td></tr>
+    <tr><td>启动次数</td><td>周期内该游戏被启动的总次数；行内含相对最高值的比例条</td></tr>
+    <tr><td>启动用户数</td><td>周期内启动过该游戏的去重用户数</td></tr>
+    <tr><td>人均启动</td><td>启动次数 ÷ 启动用户数</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="note">
+  「启动次数」高但「启动用户数」低，说明是少数重度用户反复启动；反之则说明覆盖面广但粘性一般。
+</div>
+
+<h3>9.6 加速时长授权用户分布</h3>
+<figure><img src="docs-assets/accel-hours.png" alt="加速时长授权用户分布" /></figure>
+<p>按用户累计加速时长分桶，展示各桶的用户数分布。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>字段</th><th>定义</th></tr></thead>
+  <tbody>
+    <tr><td>时长分桶</td><td>按累计加速时长划分的区间（如 &lt;1 小时、1～5 小时、5～20 小时、20～50 小时、50～100 小时、100～300 小时、≥300 小时）</td></tr>
+    <tr><td>用户数</td><td>累计加速时长落在该桶内的去重用户数</td></tr>
+    <tr><td>用户占比</td><td>该桶用户数 ÷ 全部授权用户数 × 100%</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="note">
+  该分布用于识别<strong>轻度用户占比</strong>：若「&lt;1 小时」桶占比很高，说明大量用户授权后并未真正使用加速，需针对性引导。
+</div>
+
+<h2 id="ch10">10. NN x Steam 数据</h2>
+
+<h3>10.1 页面定位</h3>
+<p>聚焦 NN 社区侧，回答「Steam 授权用户在 NN 有多少、在社区里做什么、哪些游戏该优先运营、哪些用户值得重点维护、留存如何」。</p>
+
+<h3>10.2 KPI 指标</h3>
+
+<div class="field">
+  <div class="field-head"><h4>10.2.1 ① NNSteam授权用户数</h4><span class="tag tag-demo">演示</span></div>
+  <figure class="shot-narrow"><img src="docs-assets/nn-kpi-1.png" alt="NNSteam授权用户数" /></figure>
+  <dl>
+    <dt>字段定义</dt><dd>统计周期内，在 NN 端内成功授权 Steam 账户的用户数。</dd>
+    <dt>统计维度</dt><dd>用户维度去重；只计 NN 端内的绑定。</dd>
+    <dt>底部同比</dt><dd>与上一周期比较，红涨绿跌。</dd>
+  </dl>
+</div>
+
+<div class="field">
+  <div class="field-head"><h4>10.2.2 ② NNSteam授权用户社区日活</h4><span class="tag tag-demo">演示</span></div>
+  <figure class="shot-narrow"><img src="docs-assets/nn-kpi-2.png" alt="NN 社区日活" /></figure>
+  <dl>
+    <dt>字段定义</dt><dd>统计周期内，已授权 Steam 账号的 NN 用户中进入任一社区的<strong>日均</strong>用户数。</dd>
+    <dt>统计维度</dt><dd>逐日去重后取周期日均；「进入任一社区」即计为活跃。</dd>
+    <dt>底部占比</dt><dd>占授权用户 = NN 社区日活 ÷ Steam 授权用户总数 × 100%。</dd>
+  </dl>
+</div>
+
+<div class="field">
+  <div class="field-head"><h4>10.2.3 ③ 在NN活跃的Steam授权用户数</h4><span class="tag tag-demo">演示</span></div>
+  <figure class="shot-narrow"><img src="docs-assets/nn-kpi-3.png" alt="在 NN 活跃的 Steam 授权用户数" /></figure>
+  <dl>
+    <dt>字段定义</dt><dd>统计周期内，在 NN PC / Web / APP 内活跃的 Steam 授权用户数（去重）。</dd>
+    <dt>统计维度</dt><dd>端不分：PC、Web、APP 三端合并去重。</dd>
+    <dt>底部占比</dt><dd>Steam 授权用户活跃率 = 该值 ÷ NN 的活跃总用户数 × 100%。分母<strong>包含全部活跃用户，不剔除机器人与内部账号</strong>。</dd>
+    <dt>口径注意</dt><dd>分母是 <strong>NN 全站活跃用户</strong>（含未授权 Steam 的用户），因此该率反映「NN 活跃用户中有多少是 Steam 授权用户」。</dd>
+  </dl>
+</div>
+
+<div class="field">
+  <div class="field-head"><h4>10.2.4 ④ 参与组队的Steam授权用户数</h4><span class="tag tag-demo">演示</span></div>
+  <figure class="shot-narrow"><img src="docs-assets/nn-kpi-4.png" alt="参与组队的 Steam 授权用户数" /></figure>
+  <dl>
+    <dt>字段定义</dt><dd>统计周期内，参与组队的用户中成功授权 Steam 账号的用户数（去重）。</dd>
+    <dt>统计维度</dt><dd>用户维度去重；「参与组队」以实际进入组队关系为准。</dd>
+    <dt>底部占比</dt><dd>Steam 授权用户组队率 = 该值 ÷ NN 的组队总户数 × 100%。</dd>
+  </dl>
+</div>
+
+<h3>10.3 Steam授权用户在 NN 的行为路径</h3>
+<p>展示 Steam 授权用户在 NN 社区内 8 类核心行为的参与人数，用于判断用户来 NN 之后实际做了哪些事、哪些行为的使用面最广。</p>
+
+<figure>
+  <img src="docs-assets/nn-path.png" alt="行为路径" />
+  <figcaption>Steam 授权用户在 NN 的行为路径：8 类行为的人数对比，每项后带「?」显示口径</figcaption>
+</figure>
+
+<h4>10.3.1 行为说明</h4>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>行为</th><th>统计口径</th></tr></thead>
+  <tbody>
+    <tr><td>进入社区</td><td>进入任一社区的用户数</td></tr>
+    <tr><td>浏览社区内容</td><td>进入社区后产生浏览行为的用户数。浏览范围包括：首页、文章页、活动页、战绩、赛事、旗下战队社区</td></tr>
+    <tr><td>发布消息</td><td>在社区大厅成功发送至少 1 条消息的用户数</td></tr>
+    <tr><td>发起招募</td><td>点击招募队友按钮并成功发起招募的用户数</td></tr>
+    <tr><td>加入语音房</td><td>进入到语音房的用户数，包含通过招募按钮进入语音房的用户</td></tr>
+    <tr><td>使用加速器</td><td>在 NN 内加速成功的用户数</td></tr>
+    <tr><td>使用屏幕分享</td><td>在语音房成功投屏的用户数</td></tr>
+    <tr><td>使用游戏辅助工具</td><td>使用游戏辅助工具的用户数。目前仅 PUBG 社区存在该能力，包含地图工坊与字段点位工具</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h4>10.3.2 统计规则</h4>
+<ul>
+  <li>以上 8 类行为<strong>不是递进关系</strong>，各自独立统计：用户可能只进入社区而未浏览内容，也可能直接通过招募进入语音房而不经过大厅。</li>
+  <li>统计维度为用户维度去重——同一用户当日多次产生同一行为只计 1 人。</li>
+  <li>柱状图按人数降序排列，用于直观对比各行为的覆盖广度；鼠标悬浮在柱上可查看具体数值。</li>
+  <li>每类行为后的「?」展示上表对应口径，文案需与表格保持一致。</li>
+</ul>
+
+<div class="note">
+  <b>解读方式</b>：从「进入社区」到后续行为的落差，反映社区内容的承接能力；「使用游戏辅助工具」人数远低于其它行为属正常，因为它目前仅覆盖 PUBG 一个社区的特定功能。
+</div>
+
+<h3>10.4 Steam授权用户在NN的活跃分层</h3>
+<p>按「统计周期内的累计活跃天数」把 Steam 授权用户分成 4 个活跃层，用于判断用户的活跃深度结构与沉睡风险。</p>
+
+<figure class="shot-mid"><img src="docs-assets/nn-donut.png" alt="Steam授权用户在NN的活跃分层" /></figure>
+
+<h4>10.4.1 分层定义</h4>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>分层</th><th>定义</th></tr></thead>
+  <tbody>
+    <tr><td>高活跃玩家</td><td>统计周期内在 NN <strong>累计活跃超过 20 天</strong>的 Steam 授权用户数</td></tr>
+    <tr><td>中活跃玩家</td><td>统计周期内在 NN <strong>累计活跃 10～19 天</strong>的 Steam 授权用户数</td></tr>
+    <tr><td>低活跃玩家</td><td>统计周期内在 NN <strong>累计活跃 3～9 天</strong>的 Steam 授权用户数</td></tr>
+    <tr><td>沉睡玩家</td><td>统计周期内<strong>已 2 天未登录</strong> NN 活跃的 Steam 授权用户数</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h4>10.4.2 图表字段</h4>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>字段</th><th>定义</th></tr></thead>
+  <tbody>
+    <tr><td>环形图中心数值</td><td>参与分层的 Steam 授权用户总数（各层人数之和）</td></tr>
+    <tr><td>分层名称</td><td>高活跃 / 中活跃 / 低活跃 / 沉睡，四层互斥</td></tr>
+    <tr><td>占比</td><td>该层人数 ÷ 分层总人数 × 100%</td></tr>
+    <tr><td>人数</td><td>落在该层的去重用户数</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h4>10.4.3 统计规则</h4>
+<ul>
+  <li>「累计活跃天数」按统计周期内该用户在 NN 有活跃行为的天数累加，同一日内多次活跃只计 1 天。</li>
+  <li>四个分层<strong>互斥</strong>，每个用户只能落入其中一层，因此四层占比之和为 100%。</li>
+  <li>分层随顶栏选择的统计周期重算——周期越长，各层的人数分布越向高活跃偏移。</li>
+  <li>图表标题后的「?」逐行展示上述四层定义，文案需与本节表格保持一致。</li>
+</ul>
+
+<div class="note">
+  <b>解读方式</b>：「高活跃」占比反映核心用户盘的厚度；「沉睡」占比反映流失风险。若沉睡占比持续上升，说明近期新增或召回用户未能形成稳定活跃。
+</div>
+
+<div class="note warn">
+  <b>待确认</b>：「沉睡」层当前口径为「已 2 天未登录」，与其余三层的「按累计活跃天数分桶」不是同一维度（其余三层看周期内活跃天数，沉睡层看最近断档天数）。建议后续统一为「累计活跃 0～2 天」以保证四层口径同构。
+</div>
+
+<h3>10.5 NN 游戏社区运营优先级</h3>
+<figure><img src="docs-assets/nn-opportunity.png" alt="游戏社区运营优先级" /></figure>
+<p>按「游戏是否在 NN 有社区」「Steam 端需求有多高」交叉排序，用于决定先给哪些游戏开社区。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>列</th><th>定义</th><th>数据来源</th></tr></thead>
+  <tbody>
+    <tr><td>游戏</td><td>Steam 游戏名称</td><td>Steam 接口</td></tr>
+    <tr><td>游戏活跃</td><td>周期内玩过该游戏的 Steam 授权用户数</td><td>Steam 接口</td></tr>
+    <tr><td>Steam拥有</td><td>库内拥有该游戏的授权用户数</td><td>Steam 接口</td></tr>
+    <tr><td>Steam愿望单</td><td>把该游戏加入愿望单的授权用户数</td><td>Steam 接口</td></tr>
+    <tr><td>NN社区用户</td><td>该游戏 NN 社区的用户数</td><td>NN 接口</td></tr>
+    <tr><td>活跃率</td><td>该游戏 NN 社区活跃用户 ÷ 社区用户数 × 100%</td><td>派生</td></tr>
+    <tr><td>组队语音需求</td><td>该游戏在对应 NN 游戏社区内的组队人数。统计周期内有过<strong>进房记录</strong>的用户均计入</td><td>NN 接口</td></tr>
+    <tr><td>工具使用</td><td>该游戏相关工具（如加速、战绩、攻略）的使用人数</td><td>NN 接口</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>10.6 Top 裂变种子</h3>
+<figure><img src="docs-assets/nn-seeds.png" alt="Top 裂变种子" /></figure>
+<p>识别 NN 中社交影响力最强的 Steam 授权用户，用于合作、内测邀请与口碑传播。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>列</th><th>定义</th></tr></thead>
+  <tbody>
+    <tr><td>#</td><td>排名，按大使分降序</td></tr>
+    <tr><td>昵称</td><td>NN 用户昵称</td></tr>
+    <tr><td>国家</td><td>用户所在国家 / 地区</td></tr>
+    <tr><td>好友数</td><td>该用户主动添加的好友数量</td></tr>
+    <tr><td>互关</td><td>双方互为好友的关系数量</td></tr>
+    <tr><td>等级</td><td>NN 账号等级</td></tr>
+    <tr><td>游戏库</td><td>该用户 Steam 游戏库的游戏款数</td></tr>
+    <tr><td>大使分</td><td>综合社交影响力评分。按 <strong>好友数 + 互关数×1.5 + 等级 + 游戏数 + 账号年龄</strong> 加权后综合排序所得的指数</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="note">
+  <b>解读方式</b>：「好友数」反映主动社交的广度，「互关」反映双向关系的质量。好友数高但互关低，说明是单向添加较多；互关高则说明关系更稳固，更适合做内容传播节点。
+</div>
+
+<h3>10.7 Steam 授权用户在 NN 的 7 日留存</h3>
+<figure><img src="docs-assets/nn-retention.png" alt="7 日留存" /></figure>
+<p>按首次进入日期（队列）展示后续 7 天的留存情况，用于评估新用户是否留下来。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>列</th><th>定义</th></tr></thead>
+  <tbody>
+    <tr><td>日期</td><td>队列日期——该日首次在 NN 出现的 Steam 授权用户</td></tr>
+    <tr><td>用户数</td><td>该队列的当日新增用户数（留存率的分母）</td></tr>
+    <tr><td>次日</td><td>第 1 天回访用户数 ÷ 队列用户数 × 100%</td></tr>
+    <tr><td>第2日 ～ 第7日</td><td>第 N 天回访用户数 ÷ 队列用户数 × 100%</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="note">
+  <ul style="margin-bottom:0">
+    <li>只统计到第 7 日，<strong>不含第 8 日</strong>。</li>
+    <li>「第 N 日」为自然日偏移，不要求连续登录；即第 3 日留存 = 队列用户在 D+3 当天有活跃的比例。</li>
+    <li>未来的天数尚不可观测，单元格显示为「—」并以不同底色区分，避免误读为 0。</li>
+  </ul>
+</div>
+
+<h2 id="ch11">11. YoPlay x Steam 数据</h2>
+
+<h3>11.1 页面定位</h3>
+<p>聚焦 YoPlay 商城侧，回答「从 NN / 雷神来的 Steam 授权用户在商城的活跃度、商城的商品缺口在哪、该优先采买什么」。</p>
+
+<div class="note warn">
+  <b>口径前提</b>：本页所有指标基于「从 NN / 雷神授权登录 YoPlay 并携带 Steam 绑定标记」的用户，<strong>不是</strong>在 YoPlay 内自行绑定 Steam 的用户。详见第 4 章 4.4。
+</div>
+
+<h3>11.2 KPI 指标</h3>
+
+<div class="field">
+  <div class="field-head"><h4>11.2.1 ① YOP Steam授权用户数</h4><span class="tag tag-demo">演示</span></div>
+  <figure class="shot-narrow"><img src="docs-assets/yop-kpi-1.png" alt="YOP Steam授权用户数" /></figure>
+  <dl>
+    <dt>字段定义</dt><dd>统计周期内，从 NN / 雷神授权登录 YOP 商城中已完成 Steam 授权的用户数。</dd>
+    <dt>统计维度</dt><dd>用户维度去重；以「从 NN / 雷神授权登录且携带已绑定标记」为准。</dd>
+    <dt>数据来源</dt><dd>YoPlay 查询接口。</dd>
+    <dt>底部同比</dt><dd>单日「比昨日授权用户增长 / 减少 x.x%」；多日「比上一周期授权用户增长 / 减少 x.x%」。红涨绿跌。</dd>
+  </dl>
+</div>
+
+<div class="field">
+  <div class="field-head"><h4>11.2.2 ② Steam授权用户在YOP商城的活跃用户数</h4><span class="tag tag-demo">演示</span></div>
+  <figure class="shot-narrow"><img src="docs-assets/yop-kpi-2.png" alt="YOP 商城活跃用户数" /></figure>
+  <dl>
+    <dt>字段定义</dt><dd>统计周期内，Steam 授权用户在 YOP 商城的活跃用户数（去重）。</dd>
+    <dt>统计维度</dt><dd>用户维度去重；商城内的浏览、搜索、加购、下单等行为均计为活跃。</dd>
+    <dt>底部占比</dt><dd>占 YOP 商城的活跃率 = Steam 授权用户在 YOP 商城的活跃用户数 ÷ YOP 的活跃用户数 × 100%。</dd>
+  </dl>
+</div>
+
+<div class="field">
+  <div class="field-head"><h4>11.2.3 ③ 愿望单TOP100的YOP缺品数</h4><span class="tag tag-demo">演示</span></div>
+  <figure class="shot-narrow"><img src="docs-assets/yop-kpi-3.png" alt="YOP 缺品数" /></figure>
+  <dl>
+    <dt>字段定义</dt><dd>统计周期内，Steam 游戏愿望单 TOP100 中 YOP 商城缺少的商品数量。</dd>
+    <dt>统计维度</dt><dd>游戏款数；以愿望单 TOP100 榜单为样本，逐款判定商城是否有可售 SKU。</dd>
+    <dt>底部指标</dt><dd>缺品愿望单人数 = 上述缺失的游戏在 Steam 愿望单中的人数合计，代表<strong>尚未被承接的需求规模</strong>。</dd>
+  </dl>
+</div>
+
+<h3>11.3 Steam入库 TOP100</h3>
+<figure class="shot-mid"><img src="docs-assets/yop-owned.png" alt="库内新增榜" /></figure>
+<p>按周期内「新入库人数」排序的前 100 款游戏，反映用户正在把哪些游戏纳入库存。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>列</th><th>定义</th></tr></thead>
+  <tbody>
+    <tr><td>排名</td><td>按新增用户数降序</td></tr>
+    <tr><td>游戏</td><td>Steam 游戏名称，副行显示 AppID</td></tr>
+    <tr><td>新增用户</td><td>统计周期内把该游戏加入库的 Steam 授权用户数</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="note">
+  该榜反映「已发生的购买行为」——用户已经拥有，YoPlay 无法再卖，但可作为<strong>同类型游戏推荐</strong>的依据。
+</div>
+
+<h4>11.3.1 数据采集要求（不在页面展示）</h4>
+<p>统计入库人数时，需按<strong>用户 × 游戏</strong>粒度采集并落库<strong>入库时间</strong>，用于后续数据分析。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>采集字段</th><th>说明</th><th>是否页面展示</th></tr></thead>
+  <tbody>
+    <tr><td>Steam 授权用户 ID</td><td>发生入库行为的用户标识</td><td>否</td></tr>
+    <tr><td>游戏 AppID / 游戏名</td><td>被加入库的游戏</td><td>游戏名列展示</td></tr>
+    <tr><td>入库时间</td><td>该用户把该游戏加入库的时间（精确到日或更细）</td><td><strong>否</strong>，仅入库</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="note warn">
+  <b>为什么采集但不展示</b>：入库时间是分析「用户何时买、买完之后多久开始玩、与活动时间的关系」的基础数据。页面只展示周期内的汇总人数，明细时间留在数据库中，后续做专题分析时可直接取用，无需重新回溯 Steam 接口。
+</div>
+
+<h3>11.4 愿望单新增 TOP100</h3>
+<figure class="shot-mid"><img src="docs-assets/yop-wish.png" alt="愿望单新增榜" /></figure>
+<p>按周期内「新增愿望单人数」排序的前 100 款游戏，反映用户<strong>尚未拥有的需求</strong>。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>列</th><th>定义</th></tr></thead>
+  <tbody>
+    <tr><td>排名</td><td>按新增用户数降序</td></tr>
+    <tr><td>游戏</td><td>Steam 游戏名称，副行显示 AppID</td></tr>
+    <tr><td>新增用户</td><td>统计周期内把该游戏加入愿望单的 Steam 授权用户数</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="note">
+  愿望单是<strong>最直接的采购信号</strong>：这份榜单与 YOP 商品库做差集，即得到缺品清单（对应第 11 章 11.1 第 3 张 KPI）。
+</div>
+
+<h4>11.4.1 数据采集要求（不在页面展示）</h4>
+<p>统计愿望单新增人数时，需按<strong>用户 × 游戏</strong>粒度采集并落库<strong>加入愿望单时间</strong>，用于后续数据分析。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>采集字段</th><th>说明</th><th>是否页面展示</th></tr></thead>
+  <tbody>
+    <tr><td>Steam 授权用户 ID</td><td>发生愿望单添加行为的用户标识</td><td>否</td></tr>
+    <tr><td>游戏 AppID / 游戏名</td><td>被加入愿望单的游戏</td><td>游戏名列展示</td></tr>
+    <tr><td>加入愿望单时间</td><td>该用户把该游戏加入愿望单的时间（精确到日或更细）</td><td><strong>否</strong>，仅入库</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="note warn">
+  <b>为什么采集但不展示</b>：加入愿望单的时间可用于分析「需求产生的节奏」——例如某次活动后愿望单是否集中增长、从加入愿望单到最终购买的平均间隔有多长。这些都需要明细时间数据支撑。
+</div>
+
+<h3>11.5 YoPlay 选品机会池</h3>
+<figure><img src="docs-assets/yop-pool.png" alt="YoPlay 选品机会池" /></figure>
+<p>按「需求强度」排序的高潜需求与商品供给对照表，是选品决策的主视图。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>列</th><th>定义</th><th>数据来源</th></tr></thead>
+  <tbody>
+    <tr><td>游戏</td><td>Steam 游戏名称，副行显示发行时间</td><td>Steam 接口</td></tr>
+    <tr><td>近7天新增愿望单</td><td>周期内把该游戏加入愿望单的授权用户数</td><td>Steam 愿望单接口</td></tr>
+    <tr><td>较上期增长</td><td>本期新增 ÷ 上期新增 − 1；负值标灰</td><td>派生</td></tr>
+    <tr><td>Steam愿望单总数</td><td>该游戏在授权用户中的愿望单存量人数</td><td>Steam 接口</td></tr>
+    <tr><td>近30日游玩</td><td>该游戏近 30 日游玩率（游玩人数 ÷ 持有用户数）</td><td>Steam 接口</td></tr>
+    <tr><td>YoPlay状态</td><td>在售 / 待采购（是否有可售 SKU）</td><td>YoPlay 接口</td></tr>
+    <tr><td>建议价</td><td>参考售价；<strong>定价来源为获取 Steam 商城价格</strong>，未定价或免费显示「—」/「免费」</td><td>Steam 接口</td></tr>
+    <tr><td>库内拥有用户</td><td>库内拥有该游戏的授权用户数</td><td>Steam 接口</td></tr>
+    <tr><td>愿望单/拥有比</td><td>愿望单人数 ÷ 库内拥有用户数；比值越高说明需求越未被满足</td><td>派生</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>11.6 排序、筛选与公式</h3>
+<ul>
+  <li><strong>默认排序</strong>：按「需求强度 = 愿望单 ÷ 库内拥有」降序。</li>
+  <li><strong>筛选</strong>：可按发布状态筛选（全部 / 在售 / 待采购）。</li>
+  <li><strong>周期</strong>：新增愿望单列随顶栏区间联动，表头显示「N 天新增愿望单」。</li>
+  <li><strong>解读</strong>：「愿望单/拥有比」高 + 「YoPlay状态 = 待采购」是最优采购标的——需求明确且供给空白。</li>
+</ul>
+
+<h2 id="ch12">12. 游戏专题分析</h2>
+
+<h3>12.1 页面定位</h3>
+<p>单款游戏的下钻页：从搜索进入某款游戏后，查看它的授权用户持有情况、游玩率与社区活跃率、各产品活跃趋势、每日明细。</p>
+
+<h3>12.2 游戏搜索</h3>
+<figure class="shot-mid"><img src="docs-assets/game-search.png" alt="游戏搜索" /></figure>
+<ul>
+  <li>支持按<strong>游戏名称</strong>或 <strong>Steam AppID</strong> 搜索。</li>
+  <li>输入时给出候选列表，选中后加载该游戏的全部数据。</li>
+  <li>在其它页面的表格中点击游戏行，也会跳转到本页并定位该游戏。</li>
+  <li><strong>不做品类/多维筛选</strong>：数据量过大，筛选接口压力高，仅支持单个游戏搜索（游戏名或 AppID）。</li>
+</ul>
+
+<h3>12.3 游戏画像</h3>
+<figure><img src="docs-assets/game-hero-full.png" alt="游戏画像" /></figure>
+<p>展示当前游戏的基础信息与 4 个核心指标卡片。</p>
+
+<h4>12.3.1 基础信息字段</h4>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>字段</th><th>定义</th></tr></thead>
+  <tbody>
+    <tr><td>游戏名称</td><td>Steam 游戏名称</td></tr>
+    <tr><td>Steam AppID</td><td>Steam 官方应用 ID</td></tr>
+    <tr><td>类型</td><td>游戏品类标签（如动作 / 角色扮演）</td></tr>
+    <tr><td>发布时间</td><td>游戏在 Steam 的发行日期</td></tr>
+    <tr><td>时间区间</td><td>当前统计周期，跟随顶栏</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h4>12.3.2 ① Steam授权用户持有人数</h4>
+<div class="field">
+  <dl>
+    <dt>字段定义</dt><dd>Steam 授权用户中，将该游戏入库的用户数。</dd>
+    <dt>统计维度</dt><dd>用户维度去重。</dd>
+    <dt>用途</dt><dd>该游戏的用户基本盘，是「游玩率」「社区活跃率」等指标的分母。</dd>
+  </dl>
+</div>
+
+<h4>12.3.3 ② Steam授权用户愿望单持有人数</h4>
+<div class="field">
+  <dl>
+    <dt>字段定义</dt><dd>Steam 授权用户中，将该游戏加入愿望单的用户数。</dd>
+    <dt>统计维度</dt><dd>用户维度去重。</dd>
+    <dt>用途</dt><dd>与「持有人数」对比即可看出该游戏的<strong>需求转化空间</strong>：愿望单远高于持有说明大量用户想要但未购买。</dd>
+  </dl>
+</div>
+
+<h4>12.3.4 ③ NNSteam授权用户持有人数</h4>
+<div class="field">
+  <dl>
+    <dt>字段定义</dt><dd>持有该游戏的用户中，同时是 NN 用户的人数。</dd>
+    <dt>统计维度</dt><dd>用户维度去重，取「持有该游戏」与「是 NN 用户」的交集。</dd>
+    <dt>用途</dt><dd>衡量该游戏在 NN 的可运营人群规模——只有这部分用户能直接在 NN 社区被触达。</dd>
+  </dl>
+</div>
+
+<h4>12.3.5 ④ YoPlay状态</h4>
+<div class="field">
+  <dl>
+    <dt>字段定义</dt><dd>该游戏在 YoPlay 的商品状态：在售 / 缺商品。</dd>
+    <dt>统计维度</dt><dd>游戏维度：该游戏在商城是否有可售 SKU。</dd>
+    <dt>用途</dt><dd>与「愿望单持有人数」交叉判断：愿望单高但缺商品 = 应立即采购。</dd>
+  </dl>
+</div>
+
+<h3>12.4 游戏游玩率</h3>
+<figure><img src="docs-assets/game-play-chart.png" alt="游戏游玩率" /></figure>
+<p>双序列折线图，对比「游戏游玩率」与「NN 社区活跃率」的走势。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>序列</th><th>定义</th><th>图例「?」</th></tr></thead>
+  <tbody>
+    <tr><td>游戏游玩率</td><td>当日游玩过该游戏的 Steam 授权用户数 ÷ 持有该游戏的授权用户数 × 100%</td><td>同左</td></tr>
+    <tr><td>NN社区活跃率</td><td>该游戏社区内活跃且持有该游戏的 Steam 用户数 ÷ 该社区活跃人数 × 100%</td><td>同左</td></tr>
+  </tbody>
+</table>
+</div>
+<ul>
+  <li><strong>横轴</strong>：日期，按顶栏区间；<strong>纵轴</strong>：百分比（%）。</li>
+  <li><strong>纵轴起点</strong>：不固定为 0，而是从数据下沿起算，使两条比率曲线的走势差异可辨。</li>
+  <li><strong>悬浮</strong>：显示日期与两个指标的具体数值。</li>
+  <li><strong>图例</strong>：两条线用不同颜色区分，图例项后带「?」显示上述口径。</li>
+</ul>
+<div class="note">
+  两个指标分母不同：游玩率的分母是<strong>持有该游戏的人</strong>，NN 社区活跃率的分母是<strong>该社区活跃人数</strong>。因此两条线的高低不代表「谁更好」，而是分别反映「持有者的游玩意愿」与「社区用户里持有该游戏的比例」。
+</div>
+
+<h3>12.5 活跃趋势</h3>
+<figure><img src="docs-assets/game-trend-v2.png" alt="游戏与各产品活跃趋势" /></figure>
+<p>该游戏在 Steam、NN、雷神、YOP 商城四个侧的活跃人数走势，统计口径为统计周期内的去重用户数。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>序列</th><th>定义</th></tr></thead>
+  <tbody>
+    <tr><td>游戏活跃用户</td><td>统计周期内 Steam 授权用户在 Steam 有游玩该游戏的用户数（去重）</td></tr>
+    <tr><td>NN社区活跃用户</td><td>统计周期内 Steam 授权用户在 NN 该游戏社区内活跃的用户数（去重）</td></tr>
+    <tr><td>雷神加速用户</td><td>统计周期内 Steam 授权用户在雷神成功加速该游戏的用户数（去重）</td></tr>
+    <tr><td>YOP商城活跃</td><td>统计周期内 Steam 授权用户在 YOP 商城有活跃行为的用户数（去重）</td></tr>
+  </tbody>
+</table>
+</div>
+<p>每个图例项后带「?」显示对应口径。横轴日期随顶栏区间变化，纵轴为人数。</p>
+
+<h3>12.6 每日明细</h3>
+<figure><img src="docs-assets/game-daily-v2.png" alt="按日活跃明细" /></figure>
+<p>逐日展开该游戏的各项指标，用于定位具体某天的异常波动。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>列</th><th>定义</th></tr></thead>
+  <tbody>
+    <tr><td>日期</td><td>自然日，按时间倒序（最新的在最上）</td></tr>
+    <tr><td>新增愿望单</td><td>当日把该游戏加入愿望单的授权用户数</td></tr>
+    <tr><td>愿望单累计</td><td>截至当日的该游戏愿望单累计人数</td></tr>
+    <tr><td>游戏活跃用户</td><td>当日游玩过该游戏的 Steam 授权用户数</td></tr>
+    <tr><td>NN社区活跃</td><td>当日在 NN 该游戏社区有活跃行为的用户数</td></tr>
+    <tr><td>雷神加速活跃</td><td>当日使用雷神加速该游戏的用户数</td></tr>
+    <tr><td>YoPlay活跃</td><td>当日在 YoPlay 该游戏模块活跃的用户数</td></tr>
+    <tr><td>NN活跃率</td><td>NN 社区活跃 ÷ 游戏活跃用户 × 100%</td></tr>
+  </tbody>
+</table>
+</div>
+<div class="note">
+  行数等于顶栏区间的天数。某端在当日无数据时显示「—」而非 0，以区分「没有行为」与「数据缺失」。
+</div>
+
+<h2 id="ch13">13. 数据接入与接口要求</h2>
+
+<h3>13.1 接口清单</h3>
+<p>本平台需接入 4 类数据源。下表列出各接口需提供的字段与粒度，供后端评估实现。</p>
+
+<h4>13.1.1 Steam 数据接口</h4>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>数据</th><th>需提供字段</th><th>粒度</th></tr></thead>
+  <tbody>
+    <tr><td>账号基础</td><td>Steam ID、昵称、注册时间、账号等级、公开状态（游戏库 / 愿望单是否可见）</td><td>用户</td></tr>
+    <tr><td>游戏库</td><td>AppID、游戏名、累计游玩时长、是否最近游玩、<strong>入库时间</strong></td><td>用户 × 游戏</td></tr>
+    <tr><td>愿望单</td><td>AppID、游戏名、<strong>加入愿望单时间</strong>、原价</td><td>用户 × 游戏</td></tr>
+    <tr><td>最近游玩</td><td>AppID、最近一次游玩时间</td><td>用户 × 游戏</td></tr>
+    <tr><td>游戏基础</td><td>AppID、游戏名、发行日期、品类、现价</td><td>游戏</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h4>13.1.2 雷神加速器查询接口</h4>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>数据</th><th>需提供字段</th><th>用于</th></tr></thead>
+  <tbody>
+    <tr><td>绑定关系</td><td>雷神用户 ID、Steam 账号 ID、绑定时间</td><td>授权用户口径</td></tr>
+    <tr><td>加速日活</td><td>日期、去重用户数、加速成功标记</td><td>雷神页日活、概览 KPI</td></tr>
+    <tr><td>加速时长</td><td>用户、AppID、加速时长（分钟）</td><td>累计时长、时长分布</td></tr>
+    <tr><td>游戏启动</td><td>用户、AppID、启动次数、启动时间</td><td>游戏启动排行</td></tr>
+    <tr><td>加速页流程</td><td>登录、进加速页、点加速、加速成功 各环节人数</td><td>雷神漏斗</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h4>13.1.3 NN 社区查询接口</h4>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>数据</th><th>需提供字段</th><th>用于</th></tr></thead>
+  <tbody>
+    <tr><td>绑定关系</td><td>NN 用户 ID、Steam 账号 ID、绑定时间</td><td>授权用户口径、跨端去重</td></tr>
+    <tr><td>社区活跃</td><td>日期、用户、行为类型、端（PC/Web/APP）</td><td>NN 日活、行为结构</td></tr>
+    <tr><td>行为路径</td><td>8 类行为（进入社区 / 浏览内容 / 发布消息 / 发起招募 / 加入语音房 / 使用加速器 / 屏幕分享 / 辅助工具）各自的去重用户数</td><td>行为路径图</td></tr>
+    <tr><td>组队语音</td><td>用户、组队时长、语音房时长</td><td>组队率、漏斗环节</td></tr>
+    <tr><td>社交关系</td><td>用户、好友数、互关数、等级</td><td>Top 裂变种子</td></tr>
+    <tr><td>活跃分层</td><td>用户、周期内活跃天数</td><td>活跃天数分布</td></tr>
+    <tr><td>留存队列</td><td>首次进入日期、队列人数、D+1～D+7 回访人数</td><td>7 日留存</td></tr>
+    <tr><td>社区规模</td><td>各游戏社区用户数、活跃用户数</td><td>社区活跃率</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h4>13.1.4 YoPlay 商城查询接口</h4>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>数据</th><th>需提供字段</th><th>用于</th></tr></thead>
+  <tbody>
+    <tr><td>来源与绑定</td><td>来源平台（NN/雷神）、用户、是否已绑定 Steam</td><td>YOP 授权用户口径</td></tr>
+    <tr><td>商城活跃</td><td>日期、去重用户数、YOP 活跃总用户数</td><td>商城活跃率</td></tr>
+    <tr><td>商品库</td><td>AppID、是否有可售 SKU</td><td>缺品判定</td></tr>
+    <tr><td>转化流程</td><td>登录、进详情、点购买、购买成功 各环节人数</td><td>YoPlay 漏斗</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>13.2 接入要求</h3>
+<ul>
+  <li><strong>跨端去重</strong>：由<strong>业务侧服务端</strong>完成去重——同一用户在不同端活跃只算 1 次；看板直接使用去重后的用户数，不重复计算。</li>
+  <li><strong>时间粒度</strong>：日活、明细类需按自然日；月活按自然月。</li>
+  <li><strong>去重口径</strong>：所有「用户数」类指标默认去重；若某接口返回的是人次，需明确标注。</li>
+  <li><strong>数据延迟</strong>：统一按 <strong>T+1</strong> 就绪——每天上午 9 点更新昨日数据。看板需标注数据截止日。</li>
+  <li><strong>空值语义</strong>：接口需区分「无数据」与「0」，前者在看板显示为「—」并断线，后者正常绘 0。</li>
+  <li><strong>活跃判定（漏斗首环节）</strong>：各平台需提供<strong>按「用户 × 自然日」的活跃记录</strong>——当日有任一接口调用或任一心跳上报即算该用户当日活跃，不区分接口类型、不限制调用频次。请勿只返回「登录事件」，否则长期登录态用户会被漏统计。</li>
+  <li><strong>会话归属</strong>：跨天未重新登录的会话，需按自然日拆分归属（每一天都算一次活跃），而不是整体记在登录当天。</li>
+  <li><strong>行为时间需落库</strong>：入库、加入愿望单等行为，除统计人数外，还需按「用户 × 游戏」粒度落库<strong>行为发生时间</strong>。页面不展示明细时间，但需长期留存，供后续专题分析（如购买节奏、需求到成交的间隔）直接取用。</li>
+</ul>
+
+<div class="note">
+  <b>为什么强调这一点</b>：漏斗首环节是各转化率的分母。若分母只取「当日登录事件」，长期在线用户会被整批漏掉，导致登录→下一步的转化率虚高、且与日活数据对不上。
+</div>
+
+
+<h3>13.3 非功能需求</h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>类别</th><th>要求</th></tr></thead>
+  <tbody>
+    <tr><td>性能</td><td>单页首屏渲染 ≤ 2s；接口化后首屏请求数控制在 8 个以内</td></tr>
+    <tr><td>数据更新</td><td>按天更新（T+1）：每天上午 <strong>9:00</strong> 更新昨日数据；页面须标注数据截止日（当前 2026-10-21）</td></tr>
+    <tr><td>兼容性</td><td>支持 Chrome / Edge 最新版；原型可在 file:// 协议下直接运行</td></tr>
+    <tr><td>响应式</td><td>≥1400px 正常展示；1024～1400px 栅格降列；移动端不做完整适配（内部工具）</td></tr>
+    <tr><td>可用性</td><td>任一模块加载失败不影响其它模块；空数据显示「—」而非报错</td></tr>
+    <tr><td>安全</td><td>仅内网访问；账号权限需限制数据可见范围；前端不得暴露真实接口密钥</td></tr>
+    <tr><td>可维护性</td><td>字段口径变更时，须同步更新页面「?」文案与本文档</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="ch14">14. 风险与待确认</h2>
+
+<h3>14.1 风险清单</h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>编号</th><th>风险</th><th>影响</th><th>应对</th></tr></thead>
+  <tbody>
+    <tr><td>R1</td><td>跨端去重由业务侧服务端处理，若去重逻辑有误或映射缺失，授权用户数会偏高</td><td>所有「授权用户」为分母的指标失真</td><td>由服务端保证去重口径；看板侧核对与各端日活的勾稽关系</td></tr>
+    <tr><td>R2</td><td>Steam 隐私设置为私密的用户，游戏库与愿望单不可读</td><td>人均游戏库、账号价值等指标偏高（分母仅含公开用户）</td><td>口径中明确标注分母范围，并在页面提示</td></tr>
+    <tr><td>R3</td><td>YoPlay 与 NN / 雷神未做深度账号互通，仅靠登录时携带绑定标记</td><td>无法做用户级归因，只能聚合统计</td><td>产品明确不做个人级结论，只输出聚合视图</td></tr>
+    <tr><td>R4</td><td>雷神「加速时长」与 Steam 官方游戏时长不等价</td><td>「累计游戏总时长」易被误读</td><td>字段说明中显式标注差异，避免与 Steam 数据直接相加</td></tr>
+    <tr><td>R5</td><td>部分页面当前为演示/延时数据（游戏专题、NN 行为结构等）</td><td>可能被误当真实结论使用</td><td>已用「演示」标记逐字段标注；接入对应接口后须替换为真实数据</td></tr>
+    <tr><td>R6</td><td>前端登录为硬编码演示门禁，改密的密码仅存于浏览器本地</td><td>不具备真实鉴权与密码管理能力</td><td>上线前替换为后端登录与改密接口，校验原密码与密码强度</td></tr>
+    <tr><td>R7</td><td>初始密码由管理员下发，存在通过聊天工具传递、未及时修改的风险</td><td>弱口令导致越权访问</td><td>后端增加「首次登录强制改密」与「初始密码有效期」</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>14.2 口径确认结果</h3>
+<p>以下 7 项口径问题已由业务方逐一确认，结论如下，开发按此实现。</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>编号</th><th>事项</th><th>影响范围</th></tr></thead>
+  <tbody>
+    <tr><td>Q1</td><td>数据总览 KPI 第 2 张原「展授权用户」为笔误，已统一更正为「<strong>占授权用户</strong>」。</td><td>数据总览 KPI</td></tr>
+    <tr><td>Q2</td><td>NN 页第 3 张 KPI 的分母「NN 的活跃总用户数」<strong>不剔除</strong>机器人 / 内部账号，按 NN 侧提供的活跃总用户数原值计算。</td><td>NN KPI 活跃率</td></tr>
+    <tr><td>Q3</td><td>YoPlay 侧「建议价」的定价来源已明确：<strong>获取 Steam 商城价格</strong>作为参考价。</td><td>选品机会池</td></tr>
+    <tr><td>Q4</td><td>游戏专题分析当前为延时数据（演示用），接入对应接口后展示<strong>实际真实数据</strong>，不再使用演示数据。</td><td>游戏专题分析</td></tr>
+    <tr><td>Q5</td><td>数据更新周期已确认为按天更新（T+1）：每天上午 9 点更新昨日数据，不支持手动刷新。</td><td>全站</td></tr>
+    <tr><td>Q6</td><td>跨端去重已确认<strong>由业务侧服务端完成</strong>：同一用户在不同端活跃只算 1 次，看板直接取去重后的结果。</td><td>全站授权用户口径</td></tr>
+    <tr><td>Q7</td><td><strong>不做多维筛选</strong>：数据量过大，筛选接口压力过高，只允许单个游戏搜索（游戏名 / AppID）。</td><td>游戏专题分析</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>14.3 附录 A：页面与字段索引</h3>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>页面</th><th>模块</th><th>字段数</th></tr></thead>
+  <tbody>
+    <tr><td>—</td><td>登录</td><td>2 个输入字段（账号 / 密码）+ 密码显隐</td></tr>
+    <tr><td>—</td><td>全局时间区间</td><td>6 个快捷档位 + 自定义</td></tr>
+    <tr><td>数据总览</td><td>KPI</td><td>4</td></tr>
+    <tr><td>数据总览</td><td>活跃趋势图</td><td>4 个序列</td></tr>
+    <tr><td>数据总览</td><td>转化漏斗</td><td>3 × 4 环节</td></tr>
+    <tr><td>数据总览</td><td>重点游戏机会池</td><td>7 列</td></tr>
+    <tr><td>Steam 原始数据</td><td>KPI</td><td>4</td></tr>
+    <tr><td>Steam 原始数据</td><td>5 张明细表</td><td>5 列 × 5</td></tr>
+    <tr><td>雷神 x Steam</td><td>KPI</td><td>4</td></tr>
+    <tr><td>雷神 x Steam</td><td>日活 / 月活 / 启动排行 / 时长分布</td><td>4 个模块</td></tr>
+    <tr><td>NN x Steam</td><td>KPI</td><td>4</td></tr>
+    <tr><td>NN x Steam</td><td>行为路径 / 行为结构 / 运营优先级 / 裂变种子 / 留存</td><td>5 个模块</td></tr>
+    <tr><td>YoPlay x Steam</td><td>KPI</td><td>3</td></tr>
+    <tr><td>YoPlay x Steam</td><td>入库榜 / 愿望单榜 / 选品机会池</td><td>3 个模块</td></tr>
+    <tr><td>游戏专题分析</td><td>搜索 / 画像 / 游玩率 / 活跃趋势 / 每日明细</td><td>4 指标 + 5 模块</td></tr>
+  </tbody>
+</table>
+</div>
+
+</main>
+</div>
+</body>
+</html>
